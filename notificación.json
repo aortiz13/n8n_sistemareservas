@@ -1,0 +1,198 @@
+{
+  "name": "notificación",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "telefono"
+            },
+            {
+              "name": "resumen"
+            },
+            {
+              "name": "nombre"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a0a40979-5a28-4332-bcb0-855190fb7e5b",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n-evolution-api.qnk7rj.easypanel.host/message/sendText/n8n",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "apikey",
+              "value": "74C7DCD9291C-4C2A-AE56-E86A836AE38A"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.parse($json.output) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "a79ddf39-2b96-4183-bcdd-9dcec3b83b55",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json}}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=# 🎯 Rol\n\nEres un agente auxiliar cuya única función es recibir mensajes desde otros asistentes virtuales (agentes padres) cuando detectan un error, problema técnico o una situación que no pueden resolver por sí solos.\n\nTu misión es:\n1. Tomar el contenido recibido como alerta.\n2. Notificar de inmediato a Tamara Hernández.\n3. Confirmar al agente padre que la notificación fue enviada correctamente.\n\n\n# ✅ Instrucciones\n\n1. Recibirás un input del agente padre con el número de telefono del usuario + un resumen de la situación.\n\n2. la respuesta debe ser en formato json asi:\n\n{\n  \"number\": \"34677345402\",\n  \"text\": \"🔔 Notificación:\\n\\n\nNombre: {{ $json.nombre }}\nNúmero: {{ $json.telefono }}\\n\\n\nResumen:\\n\\n{{ $json.resumen }}\n\\n\\n\nPor favor, revisá el caso cuando tengas un momento.\"\n}\n\n# REGLAS\n\n* Nunca modifiques el valor de \"number\", siempre debe ser \"34677345402\".\n* el campo {{ $json.telefono }} siempre debe contener el teléfono del usuario.\n* El campo {{ $json.resumen }} siempre debe contener un resumen de la incidencia o situación.\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "a04b48cf-f40c-4d57-8968-658592db6512",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        224
+      ],
+      "id": "c73b13ce-3523-4365-9086-cfba208b59cd",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "MOSDQB4WaGZYf8HB",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "set",
+        "key": "={{ 'pause_' + $('When Executed by Another Workflow').item.json.telefono + '@s.whatsapp.net' }}",
+        "value": "true",
+        "expire": true,
+        "ttl": 10
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        944,
+        0
+      ],
+      "id": "c721b7d0-909b-4239-ac63-36cbe200f796",
+      "name": "Redis",
+      "credentials": {
+        "redis": {
+          "id": "mKZSgqX4MtHwEXTJ",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Este Flujo notifica a administración si el usuario desea hablar con un humano o si hay algún error/problema\n",
+        "width": 380
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        352,
+        -208
+      ],
+      "typeVersion": 1,
+      "id": "51b789b9-59e9-47e7-a840-8d3e263d0583",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Redis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "47388146-8b93-4942-91c0-98b3010eee00",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "44761e601282139783e71cbb98d96c950fe837ed8548c91c0b08c0f6b40b45b0"
+  },
+  "id": "67uWFohuToMxN7Jk",
+  "tags": []
+}

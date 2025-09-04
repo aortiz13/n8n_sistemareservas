@@ -1,0 +1,429 @@
+{
+  "name": "despachador_recordatorios",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8,16 * * 0,1-3"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -80,
+        0
+      ],
+      "id": "0060a763-7d80-426a-a060-f1e5f805403c",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "app5HrOdFRSnLDp0B",
+          "mode": "list",
+          "cachedResultName": "Base de datos Clientes",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl3uRacOeX9F78HS",
+          "mode": "list",
+          "cachedResultName": "Citas",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B/tbl3uRacOeX9F78HS"
+        },
+        "filterByFormula": "={{ `{ID} = \"${$json.id}\"` }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        400,
+        0
+      ],
+      "id": "d66898f2-0914-4014-bf33-5c5249bd4972",
+      "name": "2. Buscar Citas a Recordar",
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "Chao9TisND5D9Rkw",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "b1665597f62111c1aaf2f6d751c69a46945b1d5cab5c54ca5a123f99516681eb@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Clínica"
+        },
+        "timeMin": "={{ $now.plus({ days: 1 }).startOf('day').toISO() }}",
+        "timeMax": "={{ $now.plus({ days: 1 }).endOf('day').toISO() }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        192,
+        0
+      ],
+      "id": "a4c4e42d-acb7-4551-ab1a-142a473db925",
+      "name": "Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "hsd8ncuIju1fSF15",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Usamos Luxon para un manejo preciso de la hora y zona horaria\nconst { DateTime } = require('luxon');\nconst item = $json; // Recibimos el registro de la cita desde Airtable\n\n// Obtenemos la hora actual en la zona horaria de la clínica\nconst now = DateTime.now().setZone('Europe/Madrid');\n\n// Extraemos el estado de la cita del registro de Airtable\nconst status = $json.Confirmacion;\n\nlet needsReminder = false;\n\n// Comprobamos si la búsqueda en Airtable devolvió un resultado válido\nif (status) {\n    const isMorningRun = now.hour < 12; // Es la ejecución de las 8am\n    const isEveningRun = now.hour > 12; // Es la ejecución de las 5pm\n\n    // Lógica para el primer recordatorio\n    if (isMorningRun && status === 'Pendiente') {\n        needsReminder = true;\n    }\n\n    // Lógica para el segundo recordatorio\n    if (isEveningRun && status === 'Recordatorio Enviado') {\n        needsReminder = true;\n    }\n}\n\n// Añadimos un nuevo campo al item con nuestra decisión (true o false)\nitem.needs_reminder = needsReminder;\n\n// Devolvemos el item con el nuevo campo añadido\nreturn item;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        704,
+        0
+      ],
+      "id": "3abf8ee8-69f2-4f90-b71c-b6a9ace36d8e",
+      "name": "2.5 Evaluar Condición"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "65213530-556e-41bd-8736-5b989f0ac75c",
+              "leftValue": "={{ $json.needs_reminder }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        992,
+        -16
+      ],
+      "id": "8fa5f8f8-c322-49c2-b07c-44b3f88d96ac",
+      "name": "3. IF: ¿Necesita Recordatorio?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n-evolution-api.qnk7rj.easypanel.host/message/sendList/n8n",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "0C092EEDE055-473A-9FBB-B35FCF960173"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"{{ $json.Telefono }}@s.whatsapp.net\",\n  \"title\": \"Recordatorio de Cita\",\n  \"description\": \"{{ new Date().getHours() < 12 ? '¡Hola! Te escribo de parte de Tamara Hernández para recordarte tu cita de mañana para un tratamiento de ' + $json.Tratamiento + ' a las ' + $json.Fecha.split(' ')[1] + ' hs.\\\\n\\\\nPor favor, elige una opción de la lista.' : '¡Hola! Te enviamos un segundo recordatorio sobre tu cita de mañana para ' + $json.Tratamiento + ' a las ' + $json.Fecha.split(' ')[1] + ' hs.\\\\n\\\\nPor favor, elige una opción de la lista.' }}\",\n  \"buttonText\": \"Ver Opciones\",\n  \"footerText\": \"Tamara Hernández - Brow & Lash Artist\",\n  \"sections\": [\n    {\n      \"title\": \"Opciones para esta Cita\",\n      \"rows\": [\n        {\n          \"title\": \"✅ CONFIRMAR CITA\",\n          \"description\": \"Confirmar mi asistencia para {{ $json.Tratamiento }}\",\n          \"rowId\": \"confirm_{{ $json.ID }}\"\n        },\n        {\n          \"title\": \"❌ CANCELAR CITA\",\n          \"description\": \"Cancelar esta cita de {{ $json.Tratamiento }}\",\n          \"rowId\": \"cancel_{{ $json.ID }}\"\n        },\n        {\n          \"title\": \"🗓️ REAGENDAR CITA\",\n          \"description\": \"Buscar otra fecha para esta cita\",\n          \"rowId\": \"reschedule_{{ $json.ID }}\"\n        }\n      ]\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        -128
+      ],
+      "id": "4ca21c70-3dbb-4670-b6b4-cf0b0a97d160",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "value": "app5HrOdFRSnLDp0B",
+          "mode": "list",
+          "cachedResultName": "Base de datos Clientes",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl3uRacOeX9F78HS",
+          "mode": "list",
+          "cachedResultName": "Citas",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B/tbl3uRacOeX9F78HS"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ $('3. IF: ¿Necesita Recordatorio?').item.json.ID }}",
+            "Confirmacion": "Recordatorio Enviado"
+          },
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Telefono",
+              "displayName": "Telefono",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Tratamiento",
+              "displayName": "Tratamiento",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Confirmacion",
+              "displayName": "Confirmacion",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Pendiente",
+                  "value": "Pendiente"
+                },
+                {
+                  "name": "Recordatorio Enviado",
+                  "value": "Recordatorio Enviado"
+                },
+                {
+                  "name": "Confirmada",
+                  "value": "Confirmada"
+                },
+                {
+                  "name": "Cancelada por Usuario",
+                  "value": "Cancelada por Usuario"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1680,
+        -160
+      ],
+      "id": "9f0521be-f564-4498-b1c7-7d1beb352ccc",
+      "name": "5. Actualizar Estado a Enviado",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "Chao9TisND5D9Rkw",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "### EVALUA EL ESTADO DE LA CITA. SI ES PENDIENTE (en la mañana) o si el recordatorio de la mañana se envió y aún no contestó pasa al nodo TRUE",
+        "height": 540,
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        608,
+        -368
+      ],
+      "typeVersion": 1,
+      "id": "4027048a-5fa3-40a4-a3a1-c56d600355f4",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "### Según si es el primero o segundo recordatorio, envía el correspondiente",
+        "height": 540,
+        "width": 280
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1248,
+        -384
+      ],
+      "typeVersion": 1,
+      "id": "ca0c6d6f-709f-432e-9c21-cf2a93b303cf",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "### Objetivo:\n Enviar recordatorios de cita para el día siguiente de forma automática y registrar el envío.\n\n###Trigger: \nSe activa automáticamente a horarios definidos (ej: 8 AM y 5 PM) para revisar las citas del día siguiente.\n\n### Proceso del Flujo:\n\nLeer Calendario: Obtiene la lista completa de citas agendadas para mañana directamente desde Google Calendar.\n\nBuscar en Base de Datos: Para cada cita del calendario, busca su registro correspondiente en Airtable para verificar su Estado de Confirmación.\n\nAplicar Lógica de Envío: Un nodo IF decide si se debe enviar un recordatorio basándose en dos factores:\nLa hora actual (para saber si es el primer recordatorio de la mañana o el segundo de la tarde).\nEl estado actual de la cita en Airtable (ej: solo envía a las que están \"Pendiente\" o \"Recordatorio Enviado\").\n\nEnviar Recordatorio: Si una cita cumple las condiciones, se construye y envía un mensaje de WhatsApp personalizado con botones de acción (Confirmar, Cancelar, etc.).\n\nActualizar Estado: Finalmente, actualiza el registro de la cita en Airtable a \"Recordatorio Enviado\" para evitar envíos duplicados y para que el sistema sepa a quién reenviarle el recordatorio por la tarde si no ha respondido.",
+        "height": 700,
+        "width": 520,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -720,
+        -400
+      ],
+      "typeVersion": 1,
+      "id": "da727e0c-f454-44bd-8bf8-b2cb1a0c4d5e",
+      "name": "Sticky Note2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Google Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Calendar": {
+      "main": [
+        [
+          {
+            "node": "2. Buscar Citas a Recordar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Buscar Citas a Recordar": {
+      "main": [
+        [
+          {
+            "node": "2.5 Evaluar Condición",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2.5 Evaluar Condición": {
+      "main": [
+        [
+          {
+            "node": "3. IF: ¿Necesita Recordatorio?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. IF: ¿Necesita Recordatorio?": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "5. Actualizar Estado a Enviado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "6e04893e-060f-4182-838d-2ac695a59b82",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "44761e601282139783e71cbb98d96c950fe837ed8548c91c0b08c0f6b40b45b0"
+  },
+  "id": "hDhRYFUaB9XaxkSO",
+  "tags": []
+}

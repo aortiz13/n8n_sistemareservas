@@ -1,0 +1,360 @@
+{
+  "name": "comprobar_disponibilidad",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "startTimeISO"
+            },
+            {
+              "name": "endTimeISO"
+            }
+          ]
+        }
+      },
+      "id": "93753410-d454-4036-953e-d728aae0d376",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1008,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "b1665597f62111c1aaf2f6d751c69a46945b1d5cab5c54ca5a123f99516681eb@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Clínica"
+        },
+        "limit": 1,
+        "timeMin": "={{ $('When Executed by Another Workflow').item.json.startTimeISO }}",
+        "timeMax": "={{ $('When Executed by Another Workflow').item.json.endTimeISO }}",
+        "options": {}
+      },
+      "id": "d68e44f0-a429-4081-9bc6-5d12a3759172",
+      "name": "Check Google Calendar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        -240,
+        304
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "hsd8ncuIju1fSF15",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const { DateTime } = require('luxon');\n\nconst config = $json;\nconst triggerData = $('When Executed by Another Workflow').item.json;\n\nconst startTime = DateTime.fromISO(triggerData.startTimeISO, { zone: config.TIMEZONE });\nconst diaDeLaSemana = startTime.weekday; // 1=Lunes, 7=Domingo\n\n// Comprobamos si el día de la cita es un día de cierre según la configuración\nconst esDiaCerrado = config.DIAS_CERRADO.includes(diaDeLaSemana);\n\n// Devolvemos si el día es válido o no para que el IF decida\nreturn { es_dia_valido: !esDiaCerrado };"
+      },
+      "id": "e54b8b8f-6728-4f6d-9399-794e70d35725",
+      "name": "Validar Día",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -560,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "670c53d1-4be3-481b-8ca0-6e42b8e3a2b7",
+              "leftValue": "={{ $json.es_dia_valido }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3872bfee-1ae5-4ad3-a7bf-6dd9f41242ec",
+      "name": "IF: Es Día Válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -336,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "EM1q2jGeKPMPCwKw",
+          "mode": "list",
+          "cachedResultName": "obtener_configuracion"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -784,
+        608
+      ],
+      "id": "be05b551-55e9-412f-9a1e-d31d5fb5243f",
+      "name": "Execute Workflow"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "bf52ff26-f96f-4f0e-88ef-9269a221fd9a",
+              "name": "disponible",
+              "value": "={{ $json.es_dia_valido }}",
+              "type": "boolean"
+            },
+            {
+              "id": "90402c80-33cc-4fed-a16f-129bd25019fb",
+              "name": "message",
+              "value": "El día solicitado la clínica está cerrada.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -128,
+        608
+      ],
+      "id": "51a57e71-c15f-43f6-b5cf-f0595c7f76a3",
+      "name": "Set Día Cerrado"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c71852ca-7943-46a7-8b05-5cf8675c9e49",
+              "leftValue": "={{$json}}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -48,
+        208
+      ],
+      "id": "59716d7a-492c-42c5-a437-74c4b9797c85",
+      "name": "Disponible?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cf160149-c3e3-44a5-8565-3b75f58de206",
+              "name": "disponible",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "eb79a658-aeb6-485d-aed1-876ca0cc4e9d",
+              "name": "message",
+              "value": "El horario está disponible",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        160
+      ],
+      "id": "71e954b2-366a-4ace-bb95-525a60c66dfc",
+      "name": "Set Available"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cf160149-c3e3-44a5-8565-3b75f58de206",
+              "name": "disponible",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "eb79a658-aeb6-485d-aed1-876ca0cc4e9d",
+              "name": "message",
+              "value": "El horario no está disponible",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        352
+      ],
+      "id": "6a18e112-d85d-4818-aa0f-fca3138651f4",
+      "name": "Set No Available"
+    },
+    {
+      "parameters": {
+        "content": "## Este flujo comprueba la disponibilidad de la agenda",
+        "width": 540
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -928,
+        160
+      ],
+      "typeVersion": 1,
+      "id": "0e49a90d-5cb0-4558-9abc-d2e7191659c8",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Check Google Calendar": {
+      "main": [
+        [
+          {
+            "node": "Disponible?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar Día": {
+      "main": [
+        [
+          {
+            "node": "IF: Es Día Válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF: Es Día Válido?": {
+      "main": [
+        [
+          {
+            "node": "Check Google Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Día Cerrado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow": {
+      "main": [
+        [
+          {
+            "node": "Validar Día",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Disponible?": {
+      "main": [
+        [
+          {
+            "node": "Set Available",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set No Available",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "fc6ea919-3471-47ac-9974-9979cf2123d2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "44761e601282139783e71cbb98d96c950fe837ed8548c91c0b08c0f6b40b45b0"
+  },
+  "id": "lnQuYKNoJHv02WNf",
+  "tags": []
+}

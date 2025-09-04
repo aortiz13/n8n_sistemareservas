@@ -1,0 +1,703 @@
+{
+  "name": "procesador_respuestas",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "// Este nodo recibe el webhook completo de Evolution API\nconst body = $json.body;\n\n// Extraemos el número de teléfono del remitente.\n// Usamos el optional chaining (?.) por si alguna propiedad no viniera.\nconst telefono = body.data?.key?.remoteJid || '';\n\n// Comprobamos si la respuesta es un clic en un botón de lista\nconst esRespuestaBoton = body.data?.message?.listResponseMessage;\n\nlet idSeleccionado = '';\nlet textoRespuesta = '';\n\nif (esRespuestaBoton) {\n  // Si es un botón, extraemos el ID de la fila seleccionada\n  idSeleccionado = body.data.message.listResponseMessage.singleSelectReply?.selectedRowId || '';\n} else {\n  // Si no, es un mensaje de texto normal\n  textoRespuesta = (body.data?.message?.conversation || body.data?.message?.extendedTextMessage?.text || '').toLowerCase();\n}\n\n// Devolvemos un objeto limpio con los datos que nos importan\nreturn [{ \n  json: { \n    telefono: telefono,\n    tipo_respuesta: esRespuestaBoton ? 'button' : 'text',\n    id_seleccionado: idSeleccionado,\n    texto_respuesta: textoRespuesta\n  }\n}];"
+      },
+      "id": "9df1eab6-1c97-4601-a289-fa48a4cd9aa1",
+      "name": "2. Parsear Datos del Webhook",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -448,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.id_seleccionado }}",
+                    "rightValue": "confirm_",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Confirmar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2ec2a1c0-bc71-4b68-90e5-2843b4e28475",
+                    "leftValue": "={{ $json.id_seleccionado }}",
+                    "rightValue": "cancel_",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Cancelar"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a93312ac-890a-4856-ab8f-089ba5600da2",
+                    "leftValue": "={{ $json.id_seleccionado }}",
+                    "rightValue": "reschedule_",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Reagendar"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3ce86c67-4b6a-4f9b-8995-ef31b2d0946e",
+      "name": "3. Switch (según botón)",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -224,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "app5HrOdFRSnLDp0B",
+          "mode": "list",
+          "cachedResultName": "Base de datos Clientes",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl3uRacOeX9F78HS",
+          "mode": "list",
+          "cachedResultName": "Citas",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B/tbl3uRacOeX9F78HS"
+        },
+        "filterByFormula": "={{ $json.formula }}",
+        "options": {}
+      },
+      "id": "943f8617-a6a5-46ef-9e40-086728acea68",
+      "name": "A.2. Buscar Cita en Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        -224
+      ],
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "Chao9TisND5D9Rkw",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "app5HrOdFRSnLDp0B",
+          "mode": "list",
+          "cachedResultName": "Base de datos Clientes",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl3uRacOeX9F78HS",
+          "mode": "list",
+          "cachedResultName": "Citas",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B/tbl3uRacOeX9F78HS"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ $json.ID }}",
+            "Confirmacion": "Confirmada"
+          },
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Telefono",
+              "displayName": "Telefono",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Tratamiento",
+              "displayName": "Tratamiento",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Confirmacion",
+              "displayName": "Confirmacion",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Pendiente",
+                  "value": "Pendiente"
+                },
+                {
+                  "name": "Recordatorio Enviado",
+                  "value": "Recordatorio Enviado"
+                },
+                {
+                  "name": "Confirmada",
+                  "value": "Confirmada"
+                },
+                {
+                  "name": "Cancelada por Usuario",
+                  "value": "Cancelada por Usuario"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "55645438-e33b-4efa-83cb-dcabe5654128",
+      "name": "A.3. Actualizar Estado a 'Confirmada'",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        832,
+        -224
+      ],
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "Chao9TisND5D9Rkw",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n-evolution-api.qnk7rj.easypanel.host/message/sendText/n8n",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "0C092EEDE055-473A-9FBB-B35FCF960173"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "number",
+              "value": "={{ $('2. Parsear Datos del Webhook').item.json.telefono }}"
+            },
+            {
+              "name": "text",
+              "value": "¡Perfecto, gracias por confirmar! Te esperamos mañana. 😊"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9c68238c-939f-49fb-a063-0736bcf3a091",
+      "name": "A.4. Enviar Mensaje de Confirmación",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1088,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n-evolution-api.qnk7rj.easypanel.host/message/sendText/n8n",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "0C092EEDE055-473A-9FBB-B35FCF960173"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "number",
+              "value": "={{ $('2. Parsear Datos del Webhook').item.json.telefono }}"
+            },
+            {
+              "name": "text",
+              "value": "Para reagendar tu cita o para cualquier otra consulta, por favor comunícate con nuestro número de atención principal 59892206700. ¡Gracias!"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0dc41d32-16da-4234-be65-ac25d8d19234",
+      "name": "C. Enviar Mensaje de Redirección",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        -96,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n-evolution-api.qnk7rj.easypanel.host/message/sendText/n8n",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "0C092EEDE055-473A-9FBB-B35FCF960173"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "number",
+              "value": "={{ $('2. Parsear Datos del Webhook').item.json.telefono }}"
+            },
+            {
+              "name": "text",
+              "value": "=Tu cita para ha sido cancelada. Si deseas reagendar una nueva, no dudes en escribirnos a nuestro número de atención pprincipal. ¡Gracias!"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8fb0584e-b4e1-40e8-b640-2ed909cb6cba",
+      "name": "B.2. Enviar Mensaje de Cancelación",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1104,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "36defac7-a750-40ae-b7bf-2efa5c9743e7",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -688,
+        112
+      ],
+      "id": "2fb0708f-0d27-446e-9f55-5e6578bb490c",
+      "name": "Webhook",
+      "webhookId": "36defac7-a750-40ae-b7bf-2efa5c9743e7"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Ws8KMybh5l7A1rV4",
+          "mode": "list",
+          "cachedResultName": "eliminar_cita"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "eventId": "={{ $json.ID }}"
+          },
+          "matchingColumns": [
+            "eventId"
+          ],
+          "schema": [
+            {
+              "id": "eventId",
+              "displayName": "eventId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        832,
+        240
+      ],
+      "id": "592ecffd-ea0d-48d1-b1e5-bedac5c431e9",
+      "name": "Execute Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const googleCalendarId = $json.googleCalendarId;\nconst formula = `{ID} = '${googleCalendarId}'`;\nreturn { formula };"
+      },
+      "id": "9f224787-7672-4162-bd50-0b4074d8eefd",
+      "name": "A.1. Preparar Búsqueda (Confirmar)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "app5HrOdFRSnLDp0B",
+          "mode": "list",
+          "cachedResultName": "Base de datos Clientes",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl3uRacOeX9F78HS",
+          "mode": "list",
+          "cachedResultName": "Citas",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B/tbl3uRacOeX9F78HS"
+        },
+        "filterByFormula": "={{ $json.formula }}",
+        "options": {}
+      },
+      "id": "fa5abe6c-ef3e-42c0-9c4b-49abd28dae15",
+      "name": "A.2. Buscar Cita en Airtable1",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        528,
+        240
+      ],
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "Chao9TisND5D9Rkw",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extraer el ID de Google Calendar del botón clickeado\nconst idSeleccionado = $('2. Parsear Datos del Webhook').item.json.id_seleccionado;\nconst googleCalendarId = idSeleccionado.split('_').slice(1).join('_');\nconst telefono = $('2. Parsear Datos del Webhook').item.json.telefono;\n\nreturn {\n  json: {\n    googleCalendarId: googleCalendarId,\n    telefono: telefono,\n    accion: idSeleccionado.split('_')[0]\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        -224
+      ],
+      "id": "f6569b7d-f8fb-4581-8cda-2f53ff99ea83",
+      "name": "Extraer ID de Google Calendar"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extraer el ID de Google Calendar del botón clickeado\nconst idSeleccionado = $('2. Parsear Datos del Webhook').item.json.id_seleccionado;\nconst googleCalendarId = idSeleccionado.split('_').slice(1).join('_');\nconst telefono = $('2. Parsear Datos del Webhook').item.json.telefono;\n\nreturn {\n  json: {\n    googleCalendarId: googleCalendarId,\n    telefono: telefono,\n    accion: idSeleccionado.split('_')[0]\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        32,
+        240
+      ],
+      "id": "7577770d-2b0c-4eb3-9850-fee452f5944e",
+      "name": "Extraer ID de Google Calendar1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const googleCalendarId = $json.googleCalendarId;\nconst formula = `{ID} = '${googleCalendarId}'`;\nreturn { formula };"
+      },
+      "id": "b07a4be3-9c68-47e1-8cb1-9eab59b7992a",
+      "name": "A.1. Preparar Búsqueda (cancelar)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        240
+      ]
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -880,
+        -304
+      ],
+      "typeVersion": 1,
+      "id": "9a1aa840-9a9c-45bb-97b2-6a1ff1fbef63",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "2. Parsear Datos del Webhook": {
+      "main": [
+        [
+          {
+            "node": "3. Switch (según botón)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Switch (según botón)": {
+      "main": [
+        [
+          {
+            "node": "Extraer ID de Google Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extraer ID de Google Calendar1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "C. Enviar Mensaje de Redirección",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A.2. Buscar Cita en Airtable": {
+      "main": [
+        [
+          {
+            "node": "A.3. Actualizar Estado a 'Confirmada'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A.3. Actualizar Estado a 'Confirmada'": {
+      "main": [
+        [
+          {
+            "node": "A.4. Enviar Mensaje de Confirmación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "2. Parsear Datos del Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A.1. Preparar Búsqueda (Confirmar)": {
+      "main": [
+        [
+          {
+            "node": "A.2. Buscar Cita en Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A.2. Buscar Cita en Airtable1": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow": {
+      "main": [
+        [
+          {
+            "node": "B.2. Enviar Mensaje de Cancelación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer ID de Google Calendar": {
+      "main": [
+        [
+          {
+            "node": "A.1. Preparar Búsqueda (Confirmar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer ID de Google Calendar1": {
+      "main": [
+        [
+          {
+            "node": "A.1. Preparar Búsqueda (cancelar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A.1. Preparar Búsqueda (cancelar)": {
+      "main": [
+        [
+          {
+            "node": "A.2. Buscar Cita en Airtable1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b3d2ba73-6766-4e79-a7c9-3f5deb330e9c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "44761e601282139783e71cbb98d96c950fe837ed8548c91c0b08c0f6b40b45b0"
+  },
+  "id": "KXkD5imiFF5bmBdu",
+  "tags": []
+}

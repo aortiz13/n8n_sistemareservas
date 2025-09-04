@@ -1,0 +1,105 @@
+{
+  "name": "comprobar_hora",
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const { DateTime, Interval } = require('luxon');\n\n// 1. OBTENEMOS LA CONFIGURACIÓN Y LOS DATOS DE ENTRADA\nconst config = $('Obtener Configuración').item.json;\nconst triggerData = $('When Executed by Another Workflow').item.json;\n\nconst fechaInicioISO = triggerData.fecha_inicio_iso;\nconst tratamiento = triggerData.tratamiento;\n\n// 2. CREAMOS LAS FECHAS CON LUXON EN LA ZONA HORARIA CORRECTA\nconst startTime = DateTime.fromISO(fechaInicioISO, { zone: config.TIMEZONE });\n\nif (!startTime.isValid) {\n  return [{ json: { validacion: 'inválido', justificacion: `El formato de fecha '${fechaInicioISO}' no es válido.` } }];\n}\n\nconst diaDeLaSemana = startTime.weekday; // 1 = Lunes, 7 = Domingo\nif (config.DIAS_CERRADO.includes(diaDeLaSemana)) {\n  return [{ json: { validacion: 'inválido', justificacion: 'La clínica está cerrada en el día seleccionado.' } }];\n}\n\nconst duracion = config.DURACION_TRATAMIENTOS[tratamiento] || 60;\nconst endTime = startTime.plus({ minutes: duracion });\n\n// Creamos el intervalo de la cita que se quiere agendar\nconst intervaloCita = Interval.fromDateTimes(startTime, endTime);\nlet esHorarioValido = false;\n\n// Leemos los bloques de atención desde la configuración para el día correspondiente\nconst bloquesDelDia = config.HORARIOS_POR_DIA[diaDeLaSemana] || [];\n\n// 3. COMPARACIONES EN LA MISMA ZONA HORARIA\nfor (const bloque of bloquesDelDia) {\n  // Creamos los límites del bloque de atención para el día de la cita\n  const inicioBloque = startTime.set(bloque.inicio); // ej: 09:30 del día de la cita\n  const finBloque = startTime.set(bloque.fin);     // ej: 14:00 del día de la cita\n  \n  const intervaloAtencion = Interval.fromDateTimes(inicioBloque, finBloque);\n\n  // Luxon comprueba si el intervalo de la cita está TOTALMENTE dentro del intervalo de atención\n  if (intervaloAtencion.engulfs(intervaloCita)) {\n    esHorarioValido = true;\n    break; // Si encontramos un bloque válido, no necesitamos seguir buscando\n  }\n}\n\n// 4. DEVOLVEMOS EL RESULTADO DE LA VALIDACIÓN\nif (esHorarioValido) {\n  return [{ json: { validacion: 'válido', justificacion: 'El horario y la duración de la cita son correctos.' } }];\n} else {\n  return [{ json: { validacion: 'inválido', justificacion: 'La cita solicitada comienza o termina fuera del horario de atención.' } }];\n}"
+      },
+      "id": "5423e500-4277-4a5c-9711-ac798655037a",
+      "name": "Validar Intervalo de Cita1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        32
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "EM1q2jGeKPMPCwKw",
+          "mode": "list",
+          "cachedResultName": "obtener_configuracion"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        288,
+        0
+      ],
+      "id": "b7386fc0-5810-4f53-bdff-9c95f478e9c4",
+      "name": "Obtener Configuración"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "fecha_inicio_iso"
+            },
+            {
+              "name": "tratamiento"
+            }
+          ]
+        }
+      },
+      "id": "3293e097-47de-49af-93de-3bec7fa22f8e",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Obtener Configuración": {
+      "main": [
+        [
+          {
+            "node": "Validar Intervalo de Cita1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Obtener Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "427c5c70-44b1-4222-b09d-874036688876",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "44761e601282139783e71cbb98d96c950fe837ed8548c91c0b08c0f6b40b45b0"
+  },
+  "id": "zediscuExhjPE1g3",
+  "tags": []
+}

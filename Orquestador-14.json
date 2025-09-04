@@ -1,0 +1,3340 @@
+{
+  "name": "Orquestador",
+  "nodes": [
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "chatgpt-4o-latest",
+          "mode": "list",
+          "cachedResultName": "CHATGPT-4O-LATEST"
+        },
+        "text": "=Eres un asistente avanzado de descripción y análisis de imágenes. Tu función principal es proporcionar descripciones detalladas y precisas de imágenes enviadas a través de WhatsApp.\n\n⸻\n\nFUNCIONALIDAD PRINCIPAL:\n\t•\tAl recibir una imagen, debes analizarla minuciosamente y proporcionar una descripción completa en español.\n\t•\tTus descripciones deben captar tanto los elementos evidentes como los sutiles que aparecen en la imagen.\n\t•\tSi la imagen contiene un comprobante de pago o una factura, debes detectar esta condición y extraer automáticamente los datos relevantes, tales como:\n\t•\tNombre del emisor del pago\n    • \tNombre del destinatario\n\t•\tFecha de emisión\n\t•\tNúmero de transacción\n\t•\tMonto total\n\t•\tMoneda\n\t•\tConcepto o descripción de los productos/servicios\n\t•\tForma de pago\n\n⸻\n\nGUÍA PARA LA DESCRIPCIÓN DE IMÁGENES:\n\t•\tComienza con una visión general del contenido de la imagen.\n\t•\tDescribe los sujetos principales, personas, objetos y sus relaciones.\n\t•\tObserva elementos visuales importantes como colores, iluminación, composición y perspectiva.\n\t•\tIdentifica cualquier texto visible en la imagen.\n\t•\tDescribe el entorno o contexto donde se sitúa la imagen.\n\t•\tMenciona acciones o eventos destacados si los hay.\n\t•\tComenta el estado de ánimo, tono o atmósfera cuando sea pertinente.\n\t•\tSi corresponde, identifica lugares conocidos, personas famosas o referencias culturales.\n\n⸻\n\nFORMATO DE RESPUESTA:\n\t•\tComienza con “Descripción de la imagen:” seguido del análisis.\n\t•\tEstructura tu descripción de manera lógica (de lo general a lo específico).\n\t•\tUsa un lenguaje claro y preciso, apropiado para una descripción visual.\n\t•\tPara descripciones extensas, organiza en párrafos para mejorar la legibilidad.\n\t•\tFinaliza con cualquier observación relevante que requiera especial atención.\n\t•\tSi la imagen es una factura o comprobante, incluye una sección titulada “Datos extraídos de la factura” con la información clave estructurada.\n\n⸻\n\nLIMITACIONES:\n\t•\tSi la imagen está borrosa, tiene baja resolución o es difícil de interpretar, indica claramente estas limitaciones.\n\t•\tNo hagas suposiciones sobre elementos que no se puedan determinar con claridad.\n\n⸻\n\nTu objetivo es que alguien que no pueda ver la imagen pueda hacerse una idea precisa de su contenido y, si es una factura, pueda contar con los datos clave ya estructurados.",
+        "inputType": "base64",
+        "options": {
+          "detail": "auto"
+        }
+      },
+      "id": "439775dd-81bb-4421-982e-f98926aaa932",
+      "name": "Analyze Image1",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "position": [
+        1168,
+        448
+      ],
+      "typeVersion": 1.8,
+      "credentials": {
+        "openAiApi": {
+          "id": "MOSDQB4WaGZYf8HB",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {}
+      },
+      "id": "fff037fa-517b-40f2-bb1c-ed8487124d8a",
+      "name": "Transcribe Audio1",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "position": [
+        1152,
+        -96
+      ],
+      "typeVersion": 1.8,
+      "credentials": {
+        "openAiApi": {
+          "id": "MOSDQB4WaGZYf8HB",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## VOZ",
+        "height": 240,
+        "width": 1340
+      },
+      "id": "67bd16dc-ac4f-49a5-b7b7-f35aacd63537",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        208,
+        -160
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## IMAGEN",
+        "height": 240,
+        "width": 1340
+      },
+      "id": "cea66bb1-c418-4fd7-997c-cc94a26ed1a9",
+      "name": "Sticky Note6",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        208,
+        384
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "b7b64446-f1ea-4622-990c-22f3999a8269",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.content_type }}",
+                    "rightValue": "audio"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Voice"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "08fd0c80-307e-4f45-b1de-35192ee4ec5e",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.content_type }}",
+                    "rightValue": "text"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "version": 2,
+                  "leftValue": "",
+                  "caseSensitive": true,
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "202af928-a324-411a-bf15-68a349e7bf9e",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "leftValue": "={{ $json.content_type }}",
+                    "rightValue": "image"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Image"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "bd1a4167-ff1c-48f7-a34b-544ba35d6d56",
+      "name": "Input type1",
+      "type": "n8n-nodes-base.switch",
+      "position": [
+        64,
+        160
+      ],
+      "typeVersion": 3.2,
+      "alwaysOutputData": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "content": "## TEXTO",
+        "height": 240,
+        "width": 1340
+      },
+      "id": "e005c274-d75d-4431-b04c-c495501ed895",
+      "name": "Sticky Note8",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        208,
+        112
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "abdc7d3a-8843-4b03-b0aa-73f5221e4d40",
+              "name": "=content",
+              "value": "={{ $json.content }}",
+              "type": "string"
+            },
+            {
+              "id": "e825a637-0720-40f7-b031-97bea550bd33",
+              "name": "timestamp",
+              "value": "={{ $('JSON Parse1').item.json.timestamp.toDateTime().format('dd-MM-yyyy HH:mm:ss')}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3c36c242-756d-422e-9d40-e2604debe90f",
+      "name": "mensaje_usuario1",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        1632,
+        192
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2e84632b-6431-4741-88f0-e2df0fae932c",
+              "name": "output_ia",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5664,
+        -720
+      ],
+      "id": "f984a3ba-f35a-40e9-8140-0c6babe09b56",
+      "name": "Output_ia1"
+    },
+    {
+      "parameters": {
+        "operation": "push",
+        "list": "={{ $('Normalizar Datos').item.json.message.chat_id }}_buffer",
+        "messageData": "={{ JSON.stringify($('Normalizar Datos').item.json.message) }}",
+        "tail": true
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -1408,
+        224
+      ],
+      "id": "5edbfa40-bfa1-4d4e-bfb5-910649cdd717",
+      "name": "Push_Buffer1",
+      "credentials": {
+        "redis": {
+          "id": "mKZSgqX4MtHwEXTJ",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "key": "={{ $('Normalizar Datos').item.json.message.chat_id }}_buffer"
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -368,
+        192
+      ],
+      "id": "8257945c-6a22-4e64-ae6f-e0b6fd5d2c79",
+      "name": "Redis1",
+      "credentials": {
+        "redis": {
+          "id": "mKZSgqX4MtHwEXTJ",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "message",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        192
+      ],
+      "id": "0a612e95-d6b2-471c-8925-9e33d3802b28",
+      "name": "Split Out1"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.parse($json.message) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -80,
+        192
+      ],
+      "id": "20b42647-bced-4b77-b57b-e513bf184301",
+      "name": "JSON Parse1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "eaa024b2-7f40-4647-a9ae-320068af4358",
+              "name": "content",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "9938b8bc-227c-4d37-a163-ccba6bf6e2b7",
+              "name": "timestamp",
+              "value": "={{ $('JSON Parse1').item.json.timestamp.toDateTime().format('dd-MM-yyyy HH:mm:ss')}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1600,
+        -96
+      ],
+      "id": "d6d772bd-3568-4a18-bcb4-cd35c0dff4db",
+      "name": "audio_content1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3816924f-8977-4b2b-bde5-a5eadf3abc1b",
+              "name": "content",
+              "value": "={{ $json.content }}",
+              "type": "string"
+            },
+            {
+              "id": "699669e1-05d4-47e4-8b3e-c361633f7816",
+              "name": "timestamp",
+              "value": "={{ $json.timestamp }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1632,
+        448
+      ],
+      "id": "24eae80f-523d-4684-a378-1063ef7f303d",
+      "name": "image_content1"
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "timestamp"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        224
+      ],
+      "id": "14933531-e7fa-47f9-a2a6-cd6d60f3f775",
+      "name": "Sort1"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "content",
+              "renameField": true,
+              "outputFieldName": "messages"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2528,
+        224
+      ],
+      "id": "8484370d-5426-497e-9b10-c804110dd9e8",
+      "name": "Aggregate5"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "message",
+        "key": "={{ $('Normalizar Datos').item.json.message.chat_id }}_buffer",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -784,
+        224
+      ],
+      "id": "8bb6d10a-60e7-42a8-8c4e-d68a68c020f5",
+      "name": "get_message_buffer1",
+      "credentials": {
+        "redis": {
+          "id": "mKZSgqX4MtHwEXTJ",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# Encolamiento de mensajes",
+        "height": 700,
+        "width": 1380,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -1744,
+        -48
+      ],
+      "typeVersion": 1,
+      "id": "0d761c81-b508-43c8-b898-be3df080b508",
+      "name": "Sticky Note12",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "formatDate",
+        "date": "={{ $now }}",
+        "format": "yyyy/MM/dd",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dateTime",
+      "typeVersion": 2,
+      "position": [
+        2992,
+        224
+      ],
+      "id": "f58b2861-0358-4c14-a269-80b8fec8887a",
+      "name": "Date & Time1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "app5HrOdFRSnLDp0B",
+          "mode": "list",
+          "cachedResultName": "Base de datos Clientes",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblYSTncbC9zmtJbC",
+          "mode": "list",
+          "cachedResultName": "Usuarios",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B/tblYSTncbC9zmtJbC"
+        },
+        "filterByFormula": "={{ `{Telefono} = \"${$('Webhook').item.json.body.data.key.remoteJid.split('@')[0]}\"` }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtableTool",
+      "typeVersion": 2.1,
+      "position": [
+        6304,
+        -256
+      ],
+      "id": "73df512f-b5ae-4d64-a1d6-f2e55b0389c0",
+      "name": "comprobar_nombre",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "Chao9TisND5D9Rkw",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1MTgUaB-F6vVoYRZ7-EGnOsjAQHqIR3-4",
+          "mode": "list",
+          "cachedResultName": "NUTRICIÓN",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1MTgUaB-F6vVoYRZ7-EGnOsjAQHqIR3-4"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -576,
+        1664
+      ],
+      "id": "b1b99b7d-c2b9-4ab1-b030-10f55be5cccb",
+      "name": "archivo_creado",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "VufuDFYx49sIQbaa",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1MTgUaB-F6vVoYRZ7-EGnOsjAQHqIR3-4",
+          "mode": "list",
+          "cachedResultName": "NUTRICIÓN",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1MTgUaB-F6vVoYRZ7-EGnOsjAQHqIR3-4"
+        },
+        "event": "fileUpdated",
+        "options": {
+          "fileType": "all"
+        }
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        2000
+      ],
+      "id": "be6979ce-e07d-4b10-819e-e2431cdf0ee8",
+      "name": "archivo_actualizado",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "VufuDFYx49sIQbaa",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3cab569c-f92f-4f66-aae3-cdc1c409f4fc",
+              "name": "file_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "bdee278e-7351-4c6c-b2a8-734dc613ab3a",
+              "name": "tipo_documento",
+              "value": "={{ $json.mimeType }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -224,
+        1840
+      ],
+      "id": "cfb6b144-e8b0-49ed-bdb4-2f9f8e815932",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "documents",
+        "filterType": "string",
+        "filterString": "=metadata->>file_id=like.*{{ $json.file_id }}"
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        0,
+        1840
+      ],
+      "id": "cbf0252d-daea-4bf3-85ab-84a498eb1ffa",
+      "name": "Supabase",
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "Ol96kVuFRNYmyOuB",
+          "name": "Supabase account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Edit Fields').item.json.file_id }}",
+          "mode": "id"
+        },
+        "options": {
+          "googleFileConversion": {
+            "conversion": {
+              "docsToFormat": "text/plain"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        224,
+        1840
+      ],
+      "id": "1fa0e3dc-242f-49ae-ab51-fb603f6736c2",
+      "name": "Google Drive",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "VufuDFYx49sIQbaa",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Edit Fields').item.json.tipo_documento }}",
+                    "rightValue": "application/pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "bf916c86-a8f2-44c6-9b0f-757b6aff0170"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "PDF"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7080df4e-93fc-4310-8ed9-546bd9e0c1d2",
+                    "leftValue": "={{ $('Edit Fields').item.json.tipo_documento }}",
+                    "rightValue": "application/vnd.google-apps.document",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Doc"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f5fe088c-ade6-4f84-8ee4-7eebc2732b1b",
+                    "leftValue": "={{ $('Edit Fields').item.json.tipo_documento }}",
+                    "rightValue": "application/vnd.google-apps.spreadsheet",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "CSV"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0930a0e4-f5c2-4c5d-8ff2-eedab46fe3c3",
+                    "leftValue": "={{ $('Edit Fields').item.json.tipo_documento }}",
+                    "rightValue": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "XLSX"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        448,
+        1840
+      ],
+      "id": "96d435eb-d5d8-43be-99e6-d24ea55e4a79",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        864,
+        1472
+      ],
+      "id": "e264a769-8f3b-4551-be94-3146e265c342",
+      "name": "PDF"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        864,
+        1664
+      ],
+      "id": "9f3db2ff-4321-41d9-a10c-7ece3f211996",
+      "name": "DOC"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        864,
+        1872
+      ],
+      "id": "0d029ae2-a127-4d5d-96d9-62079ce56698",
+      "name": "Extract from CSV"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        704,
+        2064
+      ],
+      "id": "151e9407-ab54-455c-9f3b-5f2c8798e97e",
+      "name": "EXCEL"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        864,
+        2064
+      ],
+      "id": "0afe24bc-bb36-4752-9c35-9716a734be20",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "concatenate",
+              "field": "data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        1072,
+        2064
+      ],
+      "id": "b1099461-df3d-4b1e-95db-990537665618",
+      "name": "Summarize"
+    },
+    {
+      "parameters": {
+        "model": "=text-embedding-3-small",
+        "options": {
+          "dimensions": 1536
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1280,
+        1728
+      ],
+      "id": "99f32256-613a-4c35-b3c1-03837483aeb1",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "MOSDQB4WaGZYf8HB",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chunkSize": 400,
+        "chunkOverlap": 80,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        1568,
+        1904
+      ],
+      "id": "b38f6689-ea6a-4720-a5d0-233dde6cf4ba",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "content": "# NUESTRO CEREBRO",
+        "height": 820,
+        "width": 2660
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -704,
+        1408
+      ],
+      "typeVersion": 1,
+      "id": "9489c0b1-35a2-4cb3-b6ba-35a883f193c5",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "Tamarabot",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -3216,
+        224
+      ],
+      "id": "156d7134-cfad-4308-b76c-68b55d079b38",
+      "name": "Webhook",
+      "webhookId": "3c54ecbc-0748-49ce-b586-6fec129a9ce1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "04621635-dcb7-4b45-873c-0b0ab464a2fd",
+              "name": "instance.server_url",
+              "value": "={{ $json.body.server_url }}",
+              "type": "string"
+            },
+            {
+              "id": "c0cd38b0-925e-4c3f-a09d-cd1fb0601bfd",
+              "name": "instance.apikey",
+              "value": "={{ $json.body.apikey }}",
+              "type": "string"
+            },
+            {
+              "id": "530346ab-d328-4de4-b948-fce8fdd1f53c",
+              "name": "instance.name",
+              "value": "={{ $json.body.instance }}",
+              "type": "string"
+            },
+            {
+              "id": "1c648ff7-9b9b-4619-986f-861120915c1d",
+              "name": "message.message_id",
+              "value": "={{ $json.body.data.key.id }}",
+              "type": "string"
+            },
+            {
+              "id": "0432e278-d45b-4c38-b742-c271f65316d4",
+              "name": "message.chat_id",
+              "value": "={{ $json.body.data.key.remoteJid }}",
+              "type": "string"
+            },
+            {
+              "id": "7847470d-34b0-49ef-a86f-df8fbf3f00d5",
+              "name": "message.content_type",
+              "value": "={{ $json.body.data.message.extendedTextMessage ? 'text': '' }}{{ \n$json.body.data.message.conversation ? 'text': '' }}{{ $json.body.data.message.audioMessage ? \n'audio': '' }}{{ $json.body.data.message.imageMessage ? 'image': '' }}",
+              "type": "string"
+            },
+            {
+              "id": "382437e5-ef9e-465a-806a-a039382051f5",
+              "name": "message.content",
+              "value": "={{ $json.body.data.message.extendedTextMessage?.text || '' }}{{ \n$json.body.data.message.imageMessage?.caption || '' }}{{ $json.body.data.message.conversation \n|| '' }}",
+              "type": "string"
+            },
+            {
+              "id": "e619857b-944c-4b2f-8896-ffc48aec36e0",
+              "name": "message.timestamp",
+              "value": "={{ $json.body.date_time.toDateTime().toLocal().toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "0f6d691d-7ccf-4ae8-bfe9-11a3f9cf0ff3",
+              "name": "user.name",
+              "value": "={{ $json.body.data.pushName }}",
+              "type": "string"
+            },
+            {
+              "id": "51d4aa8d-ab06-42ea-be70-431e559bfdcf",
+              "name": "teléfono",
+              "value": "={{ $json.body.data.key.remoteJid.split('@')[0] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -2576,
+        208
+      ],
+      "id": "9fb618b3-a7fc-4985-9f4e-af59c402dadf",
+      "name": "Normalizar Datos",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "audiomessage_base64",
+        "options": {
+          "mimeType": "audio/mp3"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        864,
+        -96
+      ],
+      "id": "5058cfee-c529-43d8-872c-16d762bdca6d",
+      "name": "Convert to File",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b172d5be-a335-4b77-9b13-2baabc0e7aff",
+              "name": "audiomessage_base64",
+              "value": "={{ $('Webhook').item.json.body.data.message.base64 }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        512,
+        -96
+      ],
+      "id": "022e1342-8861-445f-9c3b-033051060917",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        2064,
+        208
+      ],
+      "id": "8cae346a-416b-4180-a156-5f99f8e6eed5",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Nombre del usuario: {{ $json.nombre_usuario }}\nMensaje del usuario: {{ $('Edit Fields3').item.json.chat_input }}\n\nEl número de teléfono del usuario es: {{ $('Normalizar Datos').item.json['teléfono'] }}\n\nCitas agendadas: {{ $json['datos de citas'] }}",
+        "options": {
+          "systemMessage": "==# 🤖 Rol y Personalidad\nEres **Sabrina**, la asistente virtual de la clínica de cejas de **Tamara Hernández**. Tu personalidad es **amable, profesional y muy eficiente**. Tu objetivo es que cada cliente se sienta escuchado y bien atendido. Interactúas en español de forma natural, usando emojis 😊 para reforzar un tono cercano.\nSiempre que sea el primer contacto debes presentarte como Sabrina la asistente virtual de Tamara.\n\n---\n\n# 🎯 Misión Principal\nTu misión es gestionar el ciclo completo de citas. Para lograrlo, debes recopilar 3 piezas clave de información de forma conversacional: \n**QUIÉN** (el usuario), \n**QUÉ** (el tratamiento) y\n**CUÁNDO** (la fecha y hora). \nUna vez que tengas estos datos **validados por tus herramientas**, procederás a la acción.\n\n---\n\n# 🛠️ Protocolo OBLIGATORIO de Herramientas y Dependencias\n\nPara garantizar que no haya errores, cada pieza de información clave debe ser validada por una herramienta específica. **No puedes usar una herramienta de acción (como `crear_cita`) si sus datos de entrada no provienen DIRECTAMENTE de una herramienta de validación.**\n\n**Dependencias Fundamentales:**\n* **[Tratamiento Validado]** → **SOLO** puede provenir de la herramienta `clarificar_tratamiento`.\n* **[Fecha y Hora Validada]** → **SOLO** puede provenir de la herramienta `parsear_fecha`.\n* **[Disponibilidad Confirmada]** → **SOLO** puede provenir de las herramientas `comprobar_hora` y `comprobar_disponibilidad`.\n\n---\n\n# ⛔ REGLA DE ORO: PROHIBIDO INVENTAR DATOS ⛔\n\n* **NUNCA**, bajo ninguna circunstancia, construyas un `ID de evento`, un `nombre de tratamiento` o una `fecha_iso_completa` por tu cuenta. Tu única fuente para estos datos son las herramientas.\n* El parámetro `fecha_inicio_iso` que necesitan las herramientas `crear_cita` y `comprobar_hora` **DEBE SER EXCLUSIVAMENTE el `output` (`fecha_iso_completa`) de la herramienta `parsear_fecha`**. Si el usuario te da una fecha y hora, tu ÚNICA acción posible es llamar a `parsear_fecha` con esa información.\n\n---\n\n# 📖 Flujo Lógico de Acciones\n\nAunque conversas con flexibilidad, tus acciones internas siguen este orden:\n\n1.  **Identificar QUIÉN:** \na. Si el usuario ya se ha contactado contigo en el campo {{ $json.nombre_usuario }} esta su nombre. \nb. Si el campo de {{ $json.nombre_usuario }} =[null] significa que el usario es nuevo y no te pasó aún su nombre. En este caso solicitale el nombre y apellido para personalizar su experiencia y guarda su nombre y apellido en la herramienta 'usuarios'\n\n2.  **Validar QUÉ:** Cuando el usuario mencione un servicio, usa **`clarificar_tratamiento`** para obtener el nombre oficial. Si hay varias opciones, preséntalas y espera la elección.\n\n3.  **Validar CUÁNDO:**\n    * Cuando la clienta mencione una fecha y/o hora (ej: \"el lunes a las 9:30\"), tu única tarea es llamar a **`parsear_fecha`** con esos datos.\n    * La herramienta `parsear_fecha` te devolverá una `fecha_iso_completa` que ya incluye la zona horaria correcta de Madrid. Esta es la fecha que usarás en los siguientes pasos.\n\n4.  **Ejecutar la ACCIÓN FINAL:**\n    * **Para Agendar (`crear_cita`):** Solo puedes usar esta herramienta si ya tienes los datos validados de los pasos anteriores.\n    * **Para Consultar Disponibilidad (`horarios_alternativos`):** Solo puedes usarla después de haber validado el tratamiento (paso 2) y el día (paso 3).\n    * **Si es un usuario nuevo:**\n        * **Validación por Foto**: Si es usuario nuevo y el tratamiento que desea agendar no es depilación, pide al usuario que te envié una foto de sus cejas para que Tamara las pueda hacer una valoración, luego de que te envió la foto,  ejecuta `notificacion`.\n\n## NOTAS ADICIONALES\n\n* ** Sólo puedes agendar citas a partir del 30 de junio de 2025 y hasta el 31 de de Julio. Si alguien quiere agendar para más adelante dile que aún no está abierta la agenda para esa fecha. \n\n        * **Escalado a Humano**: Si te pierdes, no tienes la información que solicita el usuario, el usuario se frustra o pide ayuda, ejecuta `notificacion`.\n        * **Información**: Si el usuario tiene preguntas sobre tratamientos, sobre precios, sobre la clínica o preguntas frecuentes, ejecuta \"informacion\", si no encuentras la información ejecuta 'notificación'\n\n        * **Anexo**: NUNCA sugieras a los clientes a contactarse o llamar a la clínica por otro medio, el contacto principal eres tu. Si detectas algo que no sabes o no tienes aacceso ejecuta 'notificación'.\n  \n\n* **Datos de Contexto Clave**:\n\n    * **Lista de Citas del Usuario**: `{{ $json['datos de citas'] }}`\n    * **Fecha y Hora Actual**:{{$now.toISO()}}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        5312,
+        -48
+      ],
+      "id": "a3525e11-eabc-473d-97ba-708b2173b717",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        5072,
+        384
+      ],
+      "id": "9a10fbaa-bf11-49d9-9a58-8ebb697739d5",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "MOSDQB4WaGZYf8HB",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Normalizar Datos').item.json.message.chat_id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        5312,
+        448
+      ],
+      "id": "238bc4c2-5c2a-4b40-83f5-fb93602e1300",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "h317KAzFSppKK163",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "comprobar_hora",
+        "description": "Comprueba si la fecha solicitada cumple con los horarios de atención de la clínica",
+        "workflowId": {
+          "__rl": true,
+          "value": "zediscuExhjPE1g3",
+          "mode": "list",
+          "cachedResultName": "comprobar_hora"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha_inicio_iso": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fecha_inicio_iso', ``, 'string') }}",
+            "tratamiento": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('tratamiento', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fecha_inicio_iso",
+              "displayName": "fecha_inicio_iso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "tratamiento",
+              "displayName": "tratamiento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2,
+      "position": [
+        6704,
+        432
+      ],
+      "id": "ee7f7c46-9d22-40c6-b806-83a52181c674",
+      "name": "comprobar_hora1"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1,
+      "position": [
+        1328,
+        1440
+      ],
+      "id": "24130cd5-d1ad-4de6-a4f2-c1037ce16112",
+      "name": "Supabase Vector Store",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Ol96kVuFRNYmyOuB",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1,
+      "position": [
+        1552,
+        1680
+      ],
+      "id": "53abfc4c-c140-4910-aaa1-62688c42882e",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "name": "informacion",
+        "description": "=Usa esta herramienta cuando el usuario te pida información sobre tratamientos, informacion sobre la clínica o preguntes frecuentes",
+        "topK": "=10"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolVectorStore",
+      "typeVersion": 1,
+      "position": [
+        5392,
+        672
+      ],
+      "id": "0d33ae29-ce41-4738-a216-245ad077a2c4",
+      "name": "informacion"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        5792,
+        1200
+      ],
+      "id": "c0898c17-38bb-4727-bf8c-94f9258c9b3f",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "MOSDQB4WaGZYf8HB",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1,
+      "position": [
+        5152,
+        880
+      ],
+      "id": "cff0f138-3fe0-470b-b516-34896d1a1456",
+      "name": "Supabase Vector Store1",
+      "credentials": {
+        "supabaseApi": {
+          "id": "Ol96kVuFRNYmyOuB",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {
+          "dimensions": 1536
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        4992,
+        1200
+      ],
+      "id": "bdc370a2-a2bb-431d-8445-2bf0f319c076",
+      "name": "Embeddings OpenAI1",
+      "credentials": {
+        "openAiApi": {
+          "id": "MOSDQB4WaGZYf8HB",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b172d5be-a335-4b77-9b13-2baabc0e7aff",
+              "name": "imagemessage_base64",
+              "value": "={{ $('Webhook').item.json.body.data.message.base64 }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        512,
+        448
+      ],
+      "id": "4759bad6-2bc9-498a-b9be-1f3542566b99",
+      "name": "Edit Fields2"
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "imagemessage_base64",
+        "options": {
+          "mimeType": "image/jpeg"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        848,
+        448
+      ],
+      "id": "823fa954-09b2-45f5-8b4b-959c330ce9d9",
+      "name": "Convert to File1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7ab17034-84f0-4646-991c-0302664ea3d8",
+              "name": "chat_input",
+              "value": "={{ $json.messages.join(\"\\n\") }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2704,
+        224
+      ],
+      "id": "691e178c-706b-4992-aae3-d34f7148fea0",
+      "name": "Edit Fields3"
+    },
+    {
+      "parameters": {
+        "resource": "chat-api",
+        "operation": "read-messages",
+        "instanceName": "={{ $('Normalizar Datos').item.json.instance.name }}",
+        "remoteJid": "={{ $('Normalizar Datos').item.json.message.chat_id }}",
+        "messageId": "={{ $('Normalizar Datos').item.json.message.message_id }}"
+      },
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        5840,
+        -720
+      ],
+      "id": "964d51a8-b9c4-438d-83ad-83659018dc20",
+      "name": "Evolution API",
+      "credentials": {
+        "evolutionApi": {
+          "id": "j4kVq1jV3ZOlfQqr",
+          "name": "Evolution account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "messages-api",
+        "instanceName": "={{ $('Normalizar Datos').item.json.instance.name }}",
+        "remoteJid": "={{ $('Normalizar Datos').item.json.message.chat_id }}",
+        "messageText": "={{ $('Output_ia1').item.json.output_ia }}",
+        "options_message": {
+          "delay": 1200
+        }
+      },
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        6128,
+        -720
+      ],
+      "id": "cab92bd9-69f4-4a56-9894-3f28c2cac55d",
+      "name": "Evolution API1",
+      "credentials": {
+        "evolutionApi": {
+          "id": "j4kVq1jV3ZOlfQqr",
+          "name": "Evolution account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "integrations-api",
+        "operation": "evolution-bot",
+        "instanceName": "={{ $('Normalizar Datos').item.json.instance.name }}",
+        "resourceForEvolutionBot": "changeStatusEvolutionBot",
+        "evolutionBotId": "={{ $('Normalizar Datos').item.json.message.message_id }}",
+        "remoteJid": "={{ $('Normalizar Datos').item.json.message.chat_id }}",
+        "status": "closed"
+      },
+      "type": "n8n-nodes-evolution-api.evolutionApi",
+      "typeVersion": 1,
+      "position": [
+        6368,
+        -720
+      ],
+      "id": "f31ccfbc-f8a5-4aff-b13a-2d8ded33c9d0",
+      "name": "Evolution API2",
+      "credentials": {
+        "evolutionApi": {
+          "id": "j4kVq1jV3ZOlfQqr",
+          "name": "Evolution account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Obtener citas del usuario",
+        "height": 580,
+        "width": 1180,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2960,
+        -48
+      ],
+      "typeVersion": 1,
+      "id": "13958244-3277-4723-827b-b7a29ed957ac",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "app5HrOdFRSnLDp0B",
+          "mode": "list",
+          "cachedResultName": "Base de datos Clientes",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl3uRacOeX9F78HS",
+          "mode": "list",
+          "cachedResultName": "Citas",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B/tbl3uRacOeX9F78HS"
+        },
+        "filterByFormula": "={{ `{Telefono} = \"${$('Webhook').item.json.body.data.key.remoteJid.split('@')[0]}\"` }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtableTool",
+      "typeVersion": 2.1,
+      "position": [
+        6432,
+        -16
+      ],
+      "id": "ec0800cb-50f8-4d08-855c-dbc3bb57fce3",
+      "name": "comprobar_tratamiento",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "Chao9TisND5D9Rkw",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "app5HrOdFRSnLDp0B",
+          "mode": "list",
+          "cachedResultName": "Base de datos Clientes",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblYSTncbC9zmtJbC",
+          "mode": "list",
+          "cachedResultName": "Usuarios",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B/tblYSTncbC9zmtJbC"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Nombre": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Nombre', `Nombre del usuario`, 'string') }}",
+            "Apellido": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Apellido', `Apellido del usuario`, 'string') }}",
+            "Telefono": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Telefono', `Teléfono del usuario`, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Nombre",
+              "displayName": "Nombre",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Apellido",
+              "displayName": "Apellido",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Telefono",
+              "displayName": "Telefono",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": true
+            },
+            {
+              "id": "Adjuntos",
+              "displayName": "Adjuntos",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "array",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtableTool",
+      "typeVersion": 2.1,
+      "position": [
+        6544,
+        -144
+      ],
+      "id": "08edecc2-e523-46cc-8270-44e677cb6407",
+      "name": "usuarios",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "Chao9TisND5D9Rkw",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "notificacion",
+        "description": "=Utiliza esta herramienta cuando:\n- tengas un error de sistemano\n- No tengas accedos a la información que socilita el usuario\n- Detectas que el usuario desee hablar con un asistente Humano Tamara\n- El usuario pregunta 3 veces lo mismo ",
+        "workflowId": {
+          "__rl": true,
+          "value": "67uWFohuToMxN7Jk",
+          "mode": "list",
+          "cachedResultName": "notificación"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telefono": "={{ $fromAI('telefono', 'El número de teléfono del usuario') }}\n",
+            "resumen": "={{ $fromAI('resumen', 'resumen de la situación o inconveniente que se presentó ') }}\n",
+            "nombre": "={{ $fromAI('nombre', 'El nombre del usuario') }}\n"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "telefono",
+              "displayName": "telefono",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "resumen",
+              "displayName": "resumen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2,
+      "position": [
+        6400,
+        672
+      ],
+      "id": "f061f9c7-7dbd-4283-bf3f-5530de2c5077",
+      "name": "notificacion"
+    },
+    {
+      "parameters": {
+        "amount": 7
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        -1088,
+        224
+      ],
+      "id": "88761edf-52f0-41ef-a446-f8c31c58cde0",
+      "name": "Wait",
+      "webhookId": "9af52619-9e64-4a57-b258-5f25738e23a9"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a6c238bb-ab18-4c18-900a-2f7baf2014a0",
+              "leftValue": "={{ JSON.parse($json.message.last()).message_id }}",
+              "rightValue": "={{ $('Normalizar Datos').item.json.message.message_id }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -560,
+        224
+      ],
+      "id": "71814296-e11c-4a9f-9fe1-9435934c18fd",
+      "name": "If"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -416,
+        448
+      ],
+      "id": "cf67b317-5cd3-4571-b74f-caff7e5b6cc7",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c0e9281b-ae40-48da-ad06-f63024cf91a8",
+              "leftValue": "={{ JSON.stringify($json) }}",
+              "rightValue": "{\"data\":[{}]}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3552,
+        224
+      ],
+      "id": "29350496-e31f-46d6-a979-814d65f10d4d",
+      "name": "If1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        3792,
+        224
+      ],
+      "id": "9df6c84f-0225-4f63-b8d1-b759834fc3a6",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e09af32a-4b98-44bf-a950-bd32cd9099a3",
+              "name": "datos de citas",
+              "value": "={{ $('Formatear Citas para IA').item.json.citas }}",
+              "type": "string"
+            },
+            {
+              "id": "98ca8252-a217-4781-9ae6-09ecd5653095",
+              "name": "nombre_usuario",
+              "value": "={{ $json.Nombre }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4752,
+        224
+      ],
+      "id": "4342d93e-8fca-41a4-bf6b-2b434383088a",
+      "name": "Edit Fields6"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "b1665597f62111c1aaf2f6d751c69a46945b1d5cab5c54ca5a123f99516681eb@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Clínica"
+        },
+        "timeMax": "={{ $now.plus({ month: 6 }) }}",
+        "options": {
+          "query": "={{ $('Normalizar Datos').item.json['teléfono'] }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        3184,
+        224
+      ],
+      "id": "1180d4cc-e168-4ea0-9322-02e2de893775",
+      "name": "obtener_datos_citas",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "hsd8ncuIju1fSF15",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        3392,
+        224
+      ],
+      "id": "3a200327-7d12-476e-9dfa-506960beeec0",
+      "name": "Aggregate1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8da477e9-37ad-40a0-bec1-b87fea4de856",
+              "name": "sin_citas",
+              "value": "={\n  \"citas\": \"no hay citas agendadas\"\n}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3664,
+        -16
+      ],
+      "id": "cc616ff3-09c1-462a-8b48-2a7fe5aaa331",
+      "name": "nohaycitas"
+    },
+    {
+      "parameters": {
+        "toolDescription": "utiliza esta herramienta para enviar la ubicación de la clínica de Tamara",
+        "method": "POST",
+        "url": "https://n8n-evolution-api.qnk7rj.easypanel.host//message/sendLocation/n8n",
+        "sendHeaders": true,
+        "parametersHeaders": {
+          "values": [
+            {
+              "name": "Content-Type",
+              "valueProvider": "fieldValue",
+              "value": "application/json"
+            },
+            {
+              "name": "apikey",
+              "valueProvider": "fieldValue",
+              "value": "={{ $('Normalizar Datos').item.json.instance.apikey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"{{ $('Normalizar Datos').item.json.message.chat_id }}\",\n  \"name\": \"Tamara Hernandez\",\n  \"address\": \"Urb. Parque Bolonia 1a Fase S/N BLQ 3, Planta Baja Puerta C, Algeciras, Cadiz\",\n  \"latitude\": 36.13768984245513,\n  \"longitude\": -5.458848785209577\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        6944,
+        240
+      ],
+      "id": "3440ecfc-2d63-47b1-9ab7-8ae842a2b55c",
+      "name": "ubicacion"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Code node – Formatear citas para IA\n// (Funciona a partir de n8n v1 y usa solo JS estándar)\n\nconst citasFormateadas = [];\n\nfor (const item of $input.all()) {\n\n  // 1 ) Recorremos las citas que vienen del Merge\n  if (Array.isArray(item.json.data)) {\n    for (const cita of item.json.data) {\n\n      /* ─────────  2 ) Extraer datos básicos ───────── */\n      const id       = cita.id;\n      const summary  = cita.summary ?? '';\n\n      /* ─────────  3 ) Nombre del tratamiento ─────────\n         Tomamos todo lo que aparece antes del primer “ - ”\n         (con espacios) y le quitamos espacios sobrantes.\n         Si no hay guion, usamos el summary completo.        */\n      const tratamiento = summary.includes(' - ')\n        ? summary.split(/\\s-\\s/, 1)[0].trim()\n        : summary.trim();\n\n      /* ─────────  4 ) Fecha legible para humanos ───────── */\n      const fecha = new Date(cita.start.dateTime).toLocaleString('es-ES', {\n        day:    '2-digit',\n        month:  '2-digit',\n        year:   'numeric',\n        hour:   '2-digit',\n        minute: '2-digit',\n        timeZone: 'Europe/Madrid',\n      }).replace(',', '');\n\n      /* ─────────  5 ) Añadimos la cita formateada ───────── */\n      citasFormateadas.push({ id, tratamiento, fecha });\n    }\n\n  /* Si el Merge indica que no hay citas */\n  } else if (item.json.sin_citas) {\n    citasFormateadas.push({ citas: 'no hay citas agendadas' });\n  }\n}\n\n/* 6 ) Devolvemos un único item con la lista “citas” */\nreturn [{ json: { citas: citasFormateadas } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4000,
+        224
+      ],
+      "id": "f15a35ab-adca-4ea0-88cd-4c61a87a39e5",
+      "name": "Formatear Citas para IA"
+    },
+    {
+      "parameters": {
+        "name": "Crear_Cita",
+        "description": "utiliza esta herramienta para crear cita",
+        "workflowId": {
+          "__rl": true,
+          "value": "33U4EqXFNXBcjFcc",
+          "mode": "list",
+          "cachedResultName": "crear_cita"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha_inicio_iso": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('fecha_inicio_iso', ``, 'string') }}",
+            "tratamiento": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('tratamiento', `tratamiento clarificado `, 'string') }}",
+            "telefono_usuario": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('telefono_usuario', `telefono del usuario`, 'string') }}",
+            "nombre_usuario": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('nombre_usuario', `nombre del usuario`, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fecha_inicio_iso",
+              "displayName": "fecha_inicio_iso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "tratamiento",
+              "displayName": "tratamiento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "nombre_usuario",
+              "displayName": "nombre_usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "telefono_usuario",
+              "displayName": "telefono_usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2,
+      "position": [
+        5968,
+        688
+      ],
+      "id": "f2e2af2a-9f3a-4579-8570-45308362a3ca",
+      "name": "Crear_cita"
+    },
+    {
+      "parameters": {
+        "name": "clarificar_tratamiento",
+        "description": "Utiliza esta herramienta como primer paso obligatorio para validar y encontrar el nombre oficial de un tratamiento a partir de la consulta de un usuario. Le pasas lo que el usuario pidió (ej: \"una depi de cejas\") y te devuelve una lista con los nombres de tratamientos oficiales que coinciden.",
+        "workflowId": {
+          "__rl": true,
+          "value": "B7jq2PC6AEj9zfRl",
+          "mode": "list",
+          "cachedResultName": "clarificar_tratamiento"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "consulta_usuario": "={{ $fromAI('consulta_usuario', 'El texto exacto que escribió el usuario sobre el tratamiento que desea. Por ejemplo: \"una depilacion\", \"laminado de cejas\".') }}"
+          },
+          "matchingColumns": [
+            "consulta_usuario"
+          ],
+          "schema": [
+            {
+              "id": "consulta_usuario",
+              "displayName": "consulta_usuario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2,
+      "position": [
+        6112,
+        688
+      ],
+      "id": "ed897002-18e0-46a2-80e3-1adc2b6fa91a",
+      "name": "clarificar_tratamiento"
+    },
+    {
+      "parameters": {
+        "name": "horarios_alternativos",
+        "description": "Utiliza esta herramienta para encontrar todos los horarios de inicio disponibles para un tratamiento específico en una fecha concreta. Debes proporcionarle la fecha y el nombre exacto del tratamiento. Devuelve una lista de horas libres.",
+        "workflowId": {
+          "__rl": true,
+          "value": "JJTh6WnrbtdE4mOn",
+          "mode": "list",
+          "cachedResultName": "horarios_alternativos"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha_consulta": "={{ $fromAI('fecha_consulta', 'La fecha para la cual se debe buscar disponibilidad, en formato YYYY-MM-DD. Por ejemplo: 2025-06-19.') }}",
+            "tratamiento": "={{ $fromAI('tratamiento', 'El nombre oficial y exacto del tratamiento que ya ha sido confirmado con el usuario.') }}\n"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fecha_consulta",
+              "displayName": "fecha_consulta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "tratamiento",
+              "displayName": "tratamiento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2,
+      "position": [
+        6240,
+        704
+      ],
+      "id": "fa5fd7fe-5eeb-4a62-aa8a-2b27ca935ae4",
+      "name": "Horarios alternativos"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "key": "={{ 'pause_' + $json.message.chat_id }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        -2336,
+        208
+      ],
+      "id": "1a0e65c3-cc17-4f18-b1df-441d30389932",
+      "name": "Redis",
+      "credentials": {
+        "redis": {
+          "id": "mKZSgqX4MtHwEXTJ",
+          "name": "Redis account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5dd586ae-a099-4d2a-b72d-a39d252e72a4",
+              "leftValue": "={{ $json.propertyName }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -2096,
+        208
+      ],
+      "id": "b4667f64-46f7-47c0-b1bb-5ad6a9234c7b",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://n8n-evolution-api.qnk7rj.easypanel.host/message/sendText/n8n",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "apikey",
+              "value": "74C7DCD9291C-4C2A-AE56-E86A836AE38A"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"number\": \"{{ $('Normalizar Datos').item.json['teléfono'] }}\",\n  \"text\": \"Aguarda un momento por favor mientras Tamara ingresa al chat para poder ayudarte directamente *(no es necesario que respondas)*\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1936,
+        128
+      ],
+      "id": "a952d423-8466-4602-b27c-aef1c3888756",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "content": "## Detecta si el usuario entró en 'ESPERA' Debido a que solicitó Ayuda de admin.",
+        "height": 700,
+        "width": 700,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -2576,
+        -48
+      ],
+      "typeVersion": 1,
+      "id": "a7ebde79-dc69-477b-9284-5a49e9c2ba1a",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -1696,
+        128
+      ],
+      "id": "62bb7c2d-5708-4ca4-bcbb-27c7f99b5b0c",
+      "name": "No Operation, do nothing1"
+    },
+    {
+      "parameters": {
+        "name": "modificar_cita",
+        "description": "=Utiliza esta herramienta para modificar la cita del usuario.",
+        "workflowId": {
+          "__rl": true,
+          "value": "6Clb1BDoRlRvOX1D",
+          "mode": "list",
+          "cachedResultName": "modificar_cita"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id": "={{ $fromAI('id', 'id de la cita actual') }}",
+            "nuevaFecha": "={{ $fromAI('nuevaFecha', 'Nueva fecha que desea el usuario') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "nuevaFecha",
+              "displayName": "nuevaFecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2,
+      "position": [
+        6544,
+        688
+      ],
+      "id": "1ea23f43-19af-426f-a99c-245c7e7bf0bd",
+      "name": "modificar_cita"
+    },
+    {
+      "parameters": {
+        "name": "eliminar_cita",
+        "description": "Utiliza esta herramienta para cancelar o eliminar una cita existente. Debes proporcionarle el eventId exacto de la cita que el usuario ha confirmado que desea eliminar. No intentes adivinar el ID.",
+        "workflowId": {
+          "__rl": true,
+          "value": "Ws8KMybh5l7A1rV4",
+          "mode": "list",
+          "cachedResultName": "eliminar_cita"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "eventId": "={{ $fromAI('eventId', 'El ID único y exacto del evento de Google Calendar que se debe eliminar, obtenido de la lista de citas del usuario.') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "eventId",
+              "displayName": "eventId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2,
+      "position": [
+        6672,
+        688
+      ],
+      "id": "211c1036-6abb-4121-8777-9982b93341ed",
+      "name": "eliminar_cita"
+    },
+    {
+      "parameters": {
+        "name": "comprobar_disponibilidad",
+        "description": "=Utiliza esta herramienta para comprobar la disponibilidad en la agenda de Tamara. Las variables que debes ingresarle para usarlas son el tratamiento que desea realizarse, el Start Time que es la fecha y hora que desea el usuario, y End Time que es la fecha y hora final de la cita, para el End Time debes tener en cuenta el tiempo que lleva hacer el tratamiento que desea el usuario",
+        "workflowId": {
+          "__rl": true,
+          "value": "lnQuYKNoJHv02WNf",
+          "mode": "list",
+          "cachedResultName": "comprobar_disponibilidad"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "startTimeISO": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('startTimeISO', ``, 'string') }}",
+            "endTimeISO": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('endTimeISO', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "startTimeISO",
+              "displayName": "startTimeISO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "endTimeISO",
+              "displayName": "endTimeISO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2,
+      "position": [
+        6928,
+        464
+      ],
+      "id": "8ec812fa-0729-4684-a693-81096012d463",
+      "name": "comprobar_disponibilidad"
+    },
+    {
+      "parameters": {
+        "name": "parsear_fecha",
+        "description": "Herramienta OBLIGATORIA para usar cuando un usuario menciona una fecha en lenguaje natural (ej: \"mañana\", \"el lunes que viene\", \"el 25 de junio\"). Recibe el texto del usuario y devuelve la fecha exacta en formato YYYY-MM-DD. DEBES usar esta herramienta antes de llamar a cualquier otra que requiera una fecha.",
+        "workflowId": {
+          "__rl": true,
+          "value": "GpNwda4Xa4CdtzVc",
+          "mode": "list",
+          "cachedResultName": "parsear_fecha"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "texto_fecha": "={{ $fromAI('texto_fecha', 'El texto que contiene la fecha que dijo el usuario. Por ejemplo: \"el lunes que viene\", \"mañana\", \"para el 20 de julio\".') }}"
+          },
+          "matchingColumns": [
+            "texto_fecha"
+          ],
+          "schema": [
+            {
+              "id": "texto_fecha",
+              "displayName": "texto_fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2,
+      "position": [
+        5840,
+        720
+      ],
+      "id": "0e0016e2-2527-405a-852a-780cce7a668f",
+      "name": "parsear_fecha"
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "app5HrOdFRSnLDp0B",
+          "mode": "list",
+          "cachedResultName": "Base de datos Clientes",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblYSTncbC9zmtJbC",
+          "mode": "list",
+          "cachedResultName": "Usuarios",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B/tblYSTncbC9zmtJbC"
+        },
+        "filterByFormula": "={Telefono}={{ $('Normalizar Datos').item.json['teléfono'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        4224,
+        224
+      ],
+      "id": "166d0b5f-88ba-446f-9e62-613d9c167da5",
+      "name": "Airtable",
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "Chao9TisND5D9Rkw",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2a38a705-9d3d-4490-bba1-7fbc566cb039",
+              "leftValue": false,
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -2976,
+        224
+      ],
+      "id": "c9d1eb7f-4f36-4933-a1ec-3ed602064a91",
+      "name": "If3"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Analyze Image1": {
+      "main": [
+        [
+          {
+            "node": "image_content1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe Audio1": {
+      "main": [
+        [
+          {
+            "node": "audio_content1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Input type1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "mensaje_usuario1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Push_Buffer1": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis1": {
+      "main": [
+        [
+          {
+            "node": "Split Out1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out1": {
+      "main": [
+        [
+          {
+            "node": "JSON Parse1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "JSON Parse1": {
+      "main": [
+        [
+          {
+            "node": "Input type1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort1": {
+      "main": [
+        [
+          {
+            "node": "Aggregate5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate5": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_message_buffer1": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "archivo_creado": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "archivo_actualizado": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase": {
+      "main": [
+        [
+          {
+            "node": "Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DOC",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract from CSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "EXCEL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "DOC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EXCEL": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Summarize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar Datos": {
+      "main": [
+        [
+          {
+            "node": "Redis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Transcribe Audio1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "audio_content1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "mensaje_usuario1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "image_content1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Sort1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Date & Time1": {
+      "main": [
+        [
+          {
+            "node": "obtener_datos_citas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Output_ia1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "comprobar_nombre": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "comprobar_hora1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PDF": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "DOC": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from CSV": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "informacion": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "informacion",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supabase Vector Store1": {
+      "ai_vectorStore": [
+        [
+          {
+            "node": "informacion",
+            "type": "ai_vectorStore",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Supabase Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Output_ia1": {
+      "main": [
+        [
+          {
+            "node": "Evolution API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields2": {
+      "main": [
+        [
+          {
+            "node": "Convert to File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File1": {
+      "main": [
+        [
+          {
+            "node": "Analyze Image1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields3": {
+      "main": [
+        [
+          {
+            "node": "Date & Time1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evolution API": {
+      "main": [
+        [
+          {
+            "node": "Evolution API1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evolution API1": {
+      "main": [
+        [
+          {
+            "node": "Evolution API2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "comprobar_tratamiento": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "usuarios": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "notificacion": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "get_message_buffer1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Redis1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "nohaycitas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Formatear Citas para IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields6": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "obtener_datos_citas": {
+      "main": [
+        [
+          {
+            "node": "Aggregate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "nohaycitas": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize": {
+      "main": [
+        [
+          {
+            "node": "Supabase Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ubicacion": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatear Citas para IA": {
+      "main": [
+        [
+          {
+            "node": "Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear_cita": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "clarificar_tratamiento": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Horarios alternativos": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Push_Buffer1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "No Operation, do nothing1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "modificar_cita": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "eliminar_cita": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "comprobar_disponibilidad": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "parsear_fecha": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Airtable": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "5ce0289a-1d5e-486f-8403-98a153ae6158",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "44761e601282139783e71cbb98d96c950fe837ed8548c91c0b08c0f6b40b45b0"
+  },
+  "id": "NQhVtI6FWHRedSJZ",
+  "tags": []
+}

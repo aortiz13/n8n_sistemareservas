@@ -1,0 +1,269 @@
+{
+  "name": "horarios_alternativos",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "b1665597f62111c1aaf2f6d751c69a46945b1d5cab5c54ca5a123f99516681eb@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Clínica"
+        },
+        "timeMin": "={{ $('When Executed by Another Workflow').item.json.fecha_consulta.split('T')[0] }}T00:00:00",
+        "timeMax": "={{ $('When Executed by Another Workflow').item.json.fecha_consulta.split('T')[0] }}T23:59:59",
+        "options": {}
+      },
+      "id": "9c8f8421-3623-4bc1-942e-d408579cfa6a",
+      "name": "Get Busy Slots",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        544,
+        0
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "hsd8ncuIju1fSF15",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "function formatTime(date, timeZone) {\n  return new Intl.DateTimeFormat('es-ES', {\n    hour: '2-digit', minute: '2-digit', hour12: false, timeZone: timeZone\n  }).format(date);\n}\n\n// 1. OBTENER DATOS DE ENTRADA Y CONFIGURACIÓN\nconst config = $('Obtener Configuración').item.json;\nconst inputData = $('Juntar Información').item.json;\n\nconst busySlotsRaw = inputData.data;\nconst tratamiento = inputData.tratamiento;\nconst fechaConsultaInput = inputData.fecha_consulta;\n\nif (!fechaConsultaInput || typeof fechaConsultaInput !== 'string') {\n  throw new Error(\"Error: No se recibió la 'fecha_consulta' o no es un texto válido.\");\n}\n\nconst fechaConsultaStr = fechaConsultaInput.split('T')[0];\n\n// 2. VALIDAR DÍA Y DURACIÓN\nconst fechaBase = new Date(fechaConsultaStr + 'T00:00:00Z');\nconst diaDeLaSemana = fechaBase.getUTCDay() === 0 ? 7 : fechaBase.getUTCDay();\n\nif (config.DIAS_CERRADO.includes(diaDeLaSemana)) {\n  return [{ json: { available_slots: [], message: 'La clínica está cerrada.' } }];\n}\n\nconst bloquesDelDia = config.HORARIOS_POR_DIA[diaDeLaSemana] || [];\nif (bloquesDelDia.length === 0) {\n  return [{ json: { available_slots: [], message: 'La clínica no tiene horario definido para este día.' } }];\n}\n\nconst duracionRequeridaMs = (config.DURACION_TRATAMIENTOS[tratamiento] || 60) * 60000;\n\n// 3. PROCESAR CITAS OCUPADAS\nconst citasOcupadas = busySlotsRaw\n  .map(item => {\n    const startTime = item.start?.dateTime || item.start?.date;\n    const endTime = item.end?.dateTime || item.end?.date;\n    if (!startTime || !endTime) return null;\n    return { inicio: new Date(startTime).getTime(), fin: new Date(endTime).getTime() };\n  })\n  .filter(Boolean)\n  .sort((a, b) => a.inicio - b.inicio);\n\n// 4. CALCULAR BLOQUES EN UTC\nconst mes = fechaBase.getUTCMonth();\nconst offsetHoras = (mes >= 3 && mes < 10) ? 2 : 1;\n\nconst bloquesHorariosUTC = bloquesDelDia.map(bloque => ({\n  inicio: Date.UTC(fechaBase.getUTCFullYear(), mes, fechaBase.getUTCDate(), bloque.inicio.hour - offsetHoras, bloque.inicio.minute),\n  fin: Date.UTC(fechaBase.getUTCFullYear(), mes, fechaBase.getUTCDate(), bloque.fin.hour - offsetHoras, bloque.fin.minute)\n}));\n\n// 5. ALGORITMO PARA ENCONTRAR TODOS LOS HUECOS\nlet todosLosHorarios = [];\nfor (const bloque of bloquesHorariosUTC) {\n  let tiempoActualBusqueda = bloque.inicio;\n  \n  while (tiempoActualBusqueda < bloque.fin) {\n    const finPotencialCita = tiempoActualBusqueda + duracionRequeridaMs;\n    if (finPotencialCita > bloque.fin) break;\n\n    let hayConflicto = false;\n    for (const cita of citasOcupadas) {\n      if (tiempoActualBusqueda < cita.fin && finPotencialCita > cita.inicio) {\n        hayConflicto = true;\n        tiempoActualBusqueda = cita.fin + config.TIEMPO_ENTRE_CITAS_MINUTOS * 60000;\n        break;\n      }\n    }\n\n    if (!hayConflicto) {\n      todosLosHorarios.push(formatTime(new Date(tiempoActualBusqueda), config.TIMEZONE));\n      tiempoActualBusqueda += config.INTERVALO_BUSQUEDA_MINUTOS * 60000;\n    }\n  }\n}\n\n// --- LÓGICA DE CURACIÓN ---\n// 6. SELECCIONAR LAS MEJORES OPCIONES DE LA LISTA COMPLETA\nfunction curarHorarios(lista, maxOpciones) {\n    if (lista.length <= maxOpciones) return lista;\n    const seleccion = [];\n    const salto = Math.max(1, Math.floor(lista.length / maxOpciones));\n    for (let i = 0; i < maxOpciones; i++) {\n        seleccion.push(lista[i * salto]);\n    }\n    return seleccion;\n}\n\nconst horariosManana = todosLosHorarios.filter(h => parseInt(h.split(':')[0]) < 14);\nconst horariosTarde = todosLosHorarios.filter(h => parseInt(h.split(':')[0]) >= 16);\n\nconst sugerenciasManana = curarHorarios(horariosManana, 3);\nconst sugerenciasTarde = curarHorarios(horariosTarde, 3);\n\nconst horariosSugeridos = [...sugerenciasManana, ...sugerenciasTarde];\n// --- FIN DE LA LÓGICA DE CURACIÓN ---\n\n// 7. DEVOLVER RESULTADO FINAL CURADO\nreturn [{ json: { available_slots: horariosSugeridos, message: `Se encontraron ${horariosSugeridos.length} horarios sugeridos.` } }];"
+      },
+      "id": "2a62c9f8-b95f-476e-b876-21d9755c4c58",
+      "name": "Find Free Slots",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d0e1b9b1-e230-4e55-8664-8395de0e7039",
+              "name": "status",
+              "value": "={{ $json.available_slots.length > 0 ? 'success' : 'failure' }}",
+              "type": "string"
+            },
+            {
+              "id": "e493e800-410a-48d6-95e5-39446d5c0746",
+              "name": "data",
+              "value": "={{ $json.available_slots }}",
+              "type": "json"
+            },
+            {
+              "id": "9ca101fe-5f80-4573-b3c9-95237c02b36a",
+              "name": "message",
+              "value": "={{ $json.message }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7eaf79a6-9816-4b48-8c06-60d89a045c9f",
+      "name": "Set Final Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1408,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "id": "4743e839-b682-48e0-b047-a2929d97f65a",
+      "name": "Aggregate",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        752,
+        0
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "76641327-dc95-4486-a56c-ba9f847f77c0",
+              "name": "tratamiento",
+              "value": "={{ $('When Executed by Another Workflow').item.json.tratamiento }}",
+              "type": "string"
+            },
+            {
+              "id": "2962a403-20bb-4386-84be-7885762c41fd",
+              "name": "fecha_consulta",
+              "value": "={{ $('When Executed by Another Workflow').item.json.fecha_consulta }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        960,
+        0
+      ],
+      "id": "84fb50a3-45d2-44e9-9756-91c1269f0a27",
+      "name": "Juntar Información"
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "fecha_consulta"
+            },
+            {
+              "name": "tratamiento"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f72d3830-62d0-4f5a-90ac-722d4e60af27",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "EM1q2jGeKPMPCwKw",
+          "mode": "list",
+          "cachedResultName": "obtener_configuracion"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        288,
+        0
+      ],
+      "id": "023fffd8-60fb-401f-8a74-1268456b74c0",
+      "name": "Obtener Configuración"
+    },
+    {
+      "parameters": {
+        "content": "## Este flujo busca horarios alternativos si el horario que solicita el usuario está ocupado ",
+        "width": 420
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        752,
+        -288
+      ],
+      "typeVersion": 1,
+      "id": "f2212d93-0ca6-4003-8325-b33cd4d93fe8",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get Busy Slots": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Free Slots": {
+      "main": [
+        [
+          {
+            "node": "Set Final Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Juntar Información",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Juntar Información": {
+      "main": [
+        [
+          {
+            "node": "Find Free Slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Obtener Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener Configuración": {
+      "main": [
+        [
+          {
+            "node": "Get Busy Slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "8bc7bb5d-82c5-4846-ae62-a95d294007da",
+  "meta": {
+    "instanceId": "44761e601282139783e71cbb98d96c950fe837ed8548c91c0b08c0f6b40b45b0"
+  },
+  "id": "JJTh6WnrbtdE4mOn",
+  "tags": []
+}

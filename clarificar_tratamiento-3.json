@@ -1,0 +1,139 @@
+{
+  "name": "clarificar_tratamiento",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "consulta_usuario"
+            }
+          ]
+        }
+      },
+      "id": "31fa5bd2-b422-4a22-a6eb-73393f23e80d",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// --- LÓGICA DE CLARIFICACIÓN ---\n\n// Función para normalizar texto: minúsculas, sin acentos y sin símbolos comunes\nfunction normalizarTexto(texto) {\n  return texto\n    .toLowerCase()\n    .normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\") // Quitar acentos\n    .replace(/[+\\-_,]/g, ' '); // Reemplazar símbolos por espacios\n}\n\n// 1. OBTENEMOS LA CONFIGURACIÓN Y LA CONSULTA DEL USUARIO\nconst config = $json;\nconst consultaUsuario = $('When Executed by Another Workflow').item.json.consulta_usuario;\n\n// Lista oficial de nombres de tratamientos\nconst nombresTratamientosOficiales = Object.keys(config.DURACION_TRATAMIENTOS);\n\n// 2. NORMALIZAMOS Y EXTRAEMOS PALABRAS CLAVE\nconst consultaNormalizada = normalizarTexto(consultaUsuario);\nconst palabrasClaveUsuario = consultaNormalizada.split(' ').filter(p => p.length > 2); // Palabras de más de 2 letras\n\nlet coincidencias = [];\n\n// 3. BUSCAMOS COINCIDENCIAS\nfor (const nombreOficial of nombresTratamientosOficiales) {\n  const nombreOficialNormalizado = normalizarTexto(nombreOficial);\n  let puntaje = 0;\n\n  // Comprobamos si alguna palabra clave del usuario está en el nombre oficial\n  for (const palabra of palabrasClaveUsuario) {\n    if (nombreOficialNormalizado.includes(palabra)) {\n      puntaje++;\n    }\n  }\n\n  // Si hay al menos una coincidencia, lo añadimos a la lista\n  if (puntaje > 0) {\n    coincidencias.push({ nombre: nombreOficial, puntaje: puntaje });\n  }\n}\n\n// 4. ORDENAMOS LAS COINCIDENCIAS POR PUNTAJE (las más relevantes primero)\ncoincidencias.sort((a, b) => b.puntaje - a.puntaje);\n\n// Extraemos solo los nombres para la respuesta final\nconst nombresCoincidentes = coincidencias.map(c => c.nombre);\n\n// 5. DEVOLVEMOS EL RESULTADO\nreturn [{\n  json: {\n    coincidencias: nombresCoincidentes\n  }\n}];"
+      },
+      "id": "8776272a-0be4-4a70-bd0c-1d2beb7495d9",
+      "name": "Encontrar Coincidencias",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2337d1d2-bc10-4ed3-8a30-f8f537c352a7",
+              "name": "status",
+              "value": "={{ $json.coincidencias.length > 0 ? 'success' : 'failure' }}",
+              "type": "string"
+            },
+            {
+              "id": "70d061c5-84fd-4395-9ac9-d83a18a5df97",
+              "name": "data",
+              "value": "={{ $json.coincidencias }}",
+              "type": "json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b3985d21-a9f0-4d13-9b84-b890b44fa4f6",
+      "name": "Set Final Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "EM1q2jGeKPMPCwKw",
+          "mode": "list",
+          "cachedResultName": "obtener_configuracion"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "65cfe2ce-166d-4969-b506-11200a21d0df",
+      "name": "Obtener Configuración"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Encontrar Coincidencias": {
+      "main": [
+        [
+          {
+            "node": "Set Final Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Obtener Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener Configuración": {
+      "main": [
+        [
+          {
+            "node": "Encontrar Coincidencias",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "e7535043-614e-43e2-9bbe-2670a3916092",
+  "meta": {
+    "instanceId": "44761e601282139783e71cbb98d96c950fe837ed8548c91c0b08c0f6b40b45b0"
+  },
+  "id": "B7jq2PC6AEj9zfRl",
+  "tags": []
+}

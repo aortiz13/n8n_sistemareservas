@@ -1,0 +1,629 @@
+{
+  "name": "crear_cita",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "fecha_inicio_iso"
+            },
+            {
+              "name": "tratamiento"
+            },
+            {
+              "name": "nombre_usuario"
+            },
+            {
+              "name": "telefono_usuario"
+            }
+          ]
+        }
+      },
+      "id": "311abe6b-80dd-4174-8717-4c49a7aad5c3",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1600,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Importamos la librería para manejar fechas\nconst { DateTime } = require('luxon');\n\n// Obtenemos la configuración desde el nodo que la cargó al principio del flujo\nconst config = $('Obtener Configuración').item.json;\n// Obtenemos los datos de la cita desde el trigger inicial\nconst triggerData = $('When Executed by Another Workflow').item.json;\n\n// Extraemos las variables que necesitamos\nconst startTimeISO = triggerData.fecha_inicio_iso;\nconst tratamiento = triggerData.tratamiento;\nconst nombreUsuario = triggerData.nombre_usuario || '';\nconst telefonoUsuario = triggerData.telefono_usuario || '';\n\n// --- CAMBIO CLAVE: Ya no definimos las duraciones aquí ---\n// Las leemos directamente desde el objeto de configuración que cargamos de Airtable\nconst duracion = config.DURACION_TRATAMIENTOS[tratamiento] || 60; // Usamos 60 como valor por defecto\n\n// El resto de la lógica para calcular la fecha de fin y formatear los datos es la misma\nconst startTime = DateTime.fromISO(startTimeISO, { zone: config.TIMEZONE });\nconst endTime = startTime.plus({ minutes: duracion });\n\nconst summary = `${tratamiento} - ${nombreUsuario} ${telefonoUsuario}`.trim();\n\nreturn {\n  startTimeISO: startTime.toISO(),\n  endTimeISO: endTime.toISO(),\n  fecha_consulta: startTime.toISODate(), // YYYY-MM-DD\n  summary: summary,\n  // Pasamos los datos para los siguientes nodos\n  telefono_usuario: telefonoUsuario,\n  tratamiento: tratamiento,\n  fecha_formateada: startTime.toFormat('dd-MM-yyyy HH:mm')\n};"
+      },
+      "id": "f923e05b-af44-4b54-8650-4acadd4a6c7c",
+      "name": "Calcular Duración y Hora Fin",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -464,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "b1665597f62111c1aaf2f6d751c69a46945b1d5cab5c54ca5a123f99516681eb@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Clínica"
+        },
+        "limit": 1,
+        "timeMin": "={{ $json.startTimeISO }}",
+        "timeMax": "={{ $json.endTimeISO }}",
+        "options": {}
+      },
+      "id": "62814cdb-f1b2-4b08-ba16-653765669c29",
+      "name": "Comprobar Disponibilidad",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        -224,
+        112
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "hsd8ncuIju1fSF15",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "b1665597f62111c1aaf2f6d751c69a46945b1d5cab5c54ca5a123f99516681eb@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Clínica"
+        },
+        "start": "={{ $('Calcular Duración y Hora Fin').item.json.startTimeISO }}",
+        "end": "={{ $('Calcular Duración y Hora Fin').item.json.endTimeISO }}",
+        "additionalFields": {
+          "summary": "={{ $('Calcular Duración y Hora Fin').item.json.summary }}"
+        }
+      },
+      "id": "84aa4972-c232-4119-b4a7-85071b517bbf",
+      "name": "Crear Evento en Calendar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "hsd8ncuIju1fSF15",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "app5HrOdFRSnLDp0B",
+          "mode": "list",
+          "cachedResultName": "Base de datos Clientes"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl3uRacOeX9F78HS",
+          "mode": "list",
+          "cachedResultName": "Citas"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ID": "={{ $json.id }}",
+            "Telefono": "={{ $('Calcular Duración y Hora Fin').item.json.telefono_usuario }}",
+            "Tratamiento": "={{ $('Calcular Duración y Hora Fin').item.json.tratamiento }}",
+            "Fecha": "={{ $('Calcular Duración y Hora Fin').item.json.fecha_formateada }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Telefono",
+              "displayName": "Telefono",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Tratamiento",
+              "displayName": "Tratamiento",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "99884172-e0b7-4373-950d-42ab1bb02917",
+      "name": "Guardar en Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        448,
+        0
+      ],
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "Chao9TisND5D9Rkw",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5f135111-9a70-4fde-99c8-01e74a8a07c3",
+              "name": "status",
+              "value": "failure_occupied"
+            },
+            {
+              "id": "58498f41-0ca2-4217-9154-f58c7efc0250",
+              "name": "message",
+              "value": "El horario solicitado no está disponible. Aquí tienes algunas alternativas para el mismo día:"
+            },
+            {
+              "id": "31b072b2-601d-40e9-b68e-0f36f32e4d9e",
+              "name": "data",
+              "value": "={{ $json }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "45729498-7c04-4acf-a9d8-e1fdc113058f",
+      "name": "Respuesta con Alternativas",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        688,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c7cb5294-84d5-4122-8705-2b4f622416f0",
+              "leftValue": "={{ $json.validacion }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              },
+              "rightValue": "válido"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "4d4473b9-1b41-40e7-ae6c-e3d44722d4e1",
+      "name": "Es Horario Válido?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -688,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "JJTh6WnrbtdE4mOn",
+          "mode": "list",
+          "cachedResultName": "horarios_alternativos"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha_consulta": "={{ $('When Executed by Another Workflow').item.json.fecha_inicio_iso }}",
+            "tratamiento": "={{ $('When Executed by Another Workflow').item.json.tratamiento }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fecha_consulta",
+              "displayName": "fecha_consulta",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "tratamiento",
+              "displayName": "tratamiento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        272
+      ],
+      "id": "6d1a490d-44e2-4e49-a4d3-b646a40aa8e5",
+      "name": "Execute Workflow1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9c74efe1-f60f-44fa-8423-c4ecf1e0429a",
+              "name": "message",
+              "value": "={{ $json.justificacion }}",
+              "type": "string"
+            },
+            {
+              "id": "af4c527f-78b6-49cd-a022-41a871fbc10f",
+              "name": "satus",
+              "value": "failure_invalid_hour",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -464,
+        304
+      ],
+      "id": "90e23d83-b0c0-4640-9d4a-17940d3fd9e7",
+      "name": "Respuesta Horario Inválido"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "257a4341-c7e5-4b2d-9f2f-d839f64b8345",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "936244d2-6a54-4783-acda-9674ccbe8ef3",
+              "name": "message",
+              "value": "={{ `Tu cita para ${$json.fields.Tratamiento} ha sido agendada con éxito para el ${$json.fields.Fecha.split(' ')[0]} a las ${$json.fields.Fecha.split(' ')[1]} hs.` }}\n",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "77ca1000-da5b-4c4e-93ab-ba4a6327d531",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "EM1q2jGeKPMPCwKw",
+          "mode": "list",
+          "cachedResultName": "obtener_configuracion"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -1296,
+        208
+      ],
+      "id": "9a0469d5-c965-4061-8a9a-a005f602cd6b",
+      "name": "Obtener Configuración"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "zediscuExhjPE1g3",
+          "mode": "list",
+          "cachedResultName": "comprobar_hora"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "fecha_inicio_iso": "={{ $('When Executed by Another Workflow').item.json.fecha_inicio_iso }}",
+            "tratamiento": "={{ $('When Executed by Another Workflow').item.json.tratamiento }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "fecha_inicio_iso",
+              "displayName": "fecha_inicio_iso",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "tratamiento",
+              "displayName": "tratamiento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -1008,
+        208
+      ],
+      "id": "36b8e39f-daaf-4567-85b9-60b737cde9d8",
+      "name": "Validar Horario de Atención"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c194c46a-f260-4842-a89e-674ba1c51a0f",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        112
+      ],
+      "id": "a6971314-60a3-4514-8c43-6470884fbba6",
+      "name": "Horario libre?"
+    },
+    {
+      "parameters": {
+        "content": "## Este flujo crea las citas en el calendario",
+        "width": 560
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -560,
+        -304
+      ],
+      "typeVersion": 1,
+      "id": "aab0d2dc-454d-4628-b187-4675ec392eb2",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Calcular Duración y Hora Fin": {
+      "main": [
+        [
+          {
+            "node": "Comprobar Disponibilidad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comprobar Disponibilidad": {
+      "main": [
+        [
+          {
+            "node": "Horario libre?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear Evento en Calendar": {
+      "main": [
+        [
+          {
+            "node": "Guardar en Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar en Airtable": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Es Horario Válido?": {
+      "main": [
+        [
+          {
+            "node": "Calcular Duración y Hora Fin",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respuesta Horario Inválido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Obtener Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener Configuración": {
+      "main": [
+        [
+          {
+            "node": "Validar Horario de Atención",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar Horario de Atención": {
+      "main": [
+        [
+          {
+            "node": "Es Horario Válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow1": {
+      "main": [
+        [
+          {
+            "node": "Respuesta con Alternativas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Horario libre?": {
+      "main": [
+        [
+          {
+            "node": "Crear Evento en Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Workflow1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "59cb1db0-1ae7-47c9-bc0e-3fe799fb6cc6",
+  "meta": {
+    "instanceId": "44761e601282139783e71cbb98d96c950fe837ed8548c91c0b08c0f6b40b45b0"
+  },
+  "id": "33U4EqXFNXBcjFcc",
+  "tags": []
+}

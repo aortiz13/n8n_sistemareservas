@@ -1,0 +1,311 @@
+{
+  "name": "eliminar_cita",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "eventId"
+            }
+          ]
+        }
+      },
+      "id": "5d261ae6-9c43-432e-b347-25cba99b38e4",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        528,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "b1665597f62111c1aaf2f6d751c69a46945b1d5cab5c54ca5a123f99516681eb@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Clínica"
+        },
+        "eventId": "={{ $json.eventId }}",
+        "options": {}
+      },
+      "id": "a2a24227-c412-49e2-a58a-3bb86a4d9c6a",
+      "name": "Delete Event in Calendar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        784,
+        512
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "hsd8ncuIju1fSF15",
+          "name": "Google Calendar account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4b5e7d95-812e-46ff-b6a6-e0f31a2384a5",
+              "name": "status",
+              "value": "success",
+              "type": "string"
+            },
+            {
+              "id": "e492161f-9989-40da-9e7f-b4b9b009e51c",
+              "name": "message",
+              "value": "La cita ha sido eliminada correctamente.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "41a382da-6722-4773-91c6-d6ff7c5e1df2",
+      "name": "Set Success Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1920,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4b5e7d95-812e-46ff-b6a6-e0f31a2384a5",
+              "name": "status",
+              "value": "error",
+              "type": "string"
+            },
+            {
+              "id": "e492161f-9989-40da-9e7f-b4b9b009e51c",
+              "name": "message",
+              "value": "No se pudo eliminar la cita. El evento no fue encontrado o hubo un error.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9527f84f-2920-4724-b836-8b9fcdb42eb7",
+      "name": "Set Error Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1328,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "app5HrOdFRSnLDp0B",
+          "mode": "list",
+          "cachedResultName": "Base de datos Clientes",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl3uRacOeX9F78HS",
+          "mode": "list",
+          "cachedResultName": "Citas",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B/tbl3uRacOeX9F78HS"
+        },
+        "filterByFormula": "={{ `{ID} = \"${$('When Executed by Another Workflow').item.json.eventId}\"` }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1264,
+        368
+      ],
+      "id": "5aeaf326-e90d-4e4d-a368-7d6cd22d197c",
+      "name": "buscar",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "Chao9TisND5D9Rkw",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "deleteRecord",
+        "base": {
+          "__rl": true,
+          "value": "app5HrOdFRSnLDp0B",
+          "mode": "list",
+          "cachedResultName": "Base de datos Clientes",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl3uRacOeX9F78HS",
+          "mode": "list",
+          "cachedResultName": "Citas",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B/tbl3uRacOeX9F78HS"
+        },
+        "id": "={{ $('buscar').item.json.id }}"
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1632,
+        288
+      ],
+      "id": "fa12138d-b3b5-4ac3-9ab3-764292b4b3ac",
+      "name": "eliminar_evento",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "Chao9TisND5D9Rkw",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fe2fa759-a3e7-4056-b7a0-7875950ca0ab",
+              "leftValue": "={{ $json.success }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1008,
+        464
+      ],
+      "id": "4679a186-ec40-4670-a318-ebbf203b3beb",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "content": "## Eliminar Cita de Usuario\n"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        912,
+        128
+      ],
+      "typeVersion": 1,
+      "id": "641f8b63-65a7-4132-b0c5-609769a1e37a",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Delete Event in Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete Event in Calendar": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Success Response": {
+      "main": [
+        []
+      ]
+    },
+    "buscar": {
+      "main": [
+        [
+          {
+            "node": "eliminar_evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "eliminar_evento": {
+      "main": [
+        [
+          {
+            "node": "Set Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "buscar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Madrid",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "5834d335-08af-4818-835f-cde5cc5fbfe1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "44761e601282139783e71cbb98d96c950fe837ed8548c91c0b08c0f6b40b45b0"
+  },
+  "id": "Ws8KMybh5l7A1rV4",
+  "tags": []
+}

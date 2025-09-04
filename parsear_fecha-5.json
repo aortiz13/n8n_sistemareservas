@@ -1,0 +1,61 @@
+{
+  "name": "parsear_fecha",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "texto_fecha"
+            }
+          ]
+        }
+      },
+      "id": "57376cd9-30f2-45bf-affe-3f700a917773",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { DateTime } = require('luxon');\n\n// --- DICCIONARIO DE MESES ---\nconst MESES = {\n  'enero': 1, 'febrero': 2, 'marzo': 3, 'abril': 4, 'mayo': 5, 'junio': 6,\n  'julio': 7, 'agosto': 8, 'septiembre': 9, 'octubre': 10, 'noviembre': 11, 'diciembre': 12\n};\n\n// --- LÓGICA PRINCIPAL ---\nconst texto = ($json.texto_fecha || '').toLowerCase();\nconst now = DateTime.now().setZone('Europe/Madrid');\nlet fechaCalculada = null;\nlet horaEncontrada = null;\n\n// --- 1. EXTRAER HORA (LÓGICA MEJORADA Y MÁS ESTRICTA) ---\n// Busca patrones como \"10:30\", \"10h30\", \"a las 17\", \"5pm\", pero NO \"10 de...\"\nconst matchHora = texto.match(/(?:a las\\s+|en\\s+)?(\\d{1,2})[:h]?(\\d{2})?(\\s*pm|\\s*de la tarde)?/);\n\n// Nos aseguramos de no confundir el día del mes con la hora (ej: \"10 de julio\")\nconst textoSinDiaDeMes = texto.replace(/\\d+\\s+de\\s+[a-z]+/, '');\n\nif (matchHora && textoSinDiaDeMes.includes(matchHora[0])) {\n  let hora = parseInt(matchHora[1]);\n  const minuto = matchHora[2] ? parseInt(matchHora[2]) : 0;\n\n  // Ajustar para \"pm\" o \"de la tarde\"\n  if (matchHora[3] && hora < 12) {\n    hora += 12;\n  }\n  \n  horaEncontrada = { hour: hora, minute: minuto };\n}\n\n\n// --- 2. EXTRAER FECHA (Múltiples Métodos) ---\n// (Esta parte de la lógica no cambia y es correcta)\n// Método 1: \"DD/MM/YYYY\" o \"DD-MM-YYYY\"\nlet matchFecha = texto.match(/(\\d{1,2})[/-](\\d{1,2})[/-](\\d{4})/);\nif (matchFecha) {\n  fechaCalculada = DateTime.fromObject({ day: parseInt(matchFecha[1]), month: parseInt(matchFecha[2]), year: parseInt(matchFecha[3]) }, { zone: 'Europe/Madrid' });\n}\n\n// Método 2: \"Día de Mes\" (ej: \"10 de julio\")\nif (!fechaCalculada) {\n  matchFecha = texto.match(/(\\d{1,2})\\s+de\\s+([a-z]+)/);\n  if (matchFecha) {\n    const dia = parseInt(matchFecha[1]);\n    const mes = MESES[matchFecha[2]];\n    if (mes) {\n      let ano = now.year;\n      const fechaPotencial = DateTime.fromObject({ day: dia, month: mes, year: ano }, { zone: 'Europe/Madrid' });\n      if (fechaPotencial < now.startOf('day')) {\n        ano++;\n      }\n      fechaCalculada = DateTime.fromObject({ day: dia, month: mes, year: ano }, { zone: 'Europe/Madrid' });\n    }\n  }\n}\n\n// Método 3: Relativos (\"hoy\", \"mañana\")\nif (!fechaCalculada) {\n    if (texto.includes('hoy')) {\n        fechaCalculada = now;\n    } else if (texto.includes('mañana')) {\n        fechaCalculada = now.plus({ days: 1 });\n    } else if (texto.includes('pasado mañana')) {\n        fechaCalculada = now.plus({ days: 2 });\n    }\n}\n\n// Método 4: Días de la semana (\"el lunes que viene\")\nif (!fechaCalculada) {\n  const dias = { 'lunes': 1, 'martes': 2, 'miercoles': 3, 'jueves': 4, 'viernes': 5, 'sabado': 6, 'domingo': 7 };\n  for (const dia in dias) {\n    if (texto.includes(dia)) {\n      const diaSolicitado = dias[dia];\n      let fechaPotencial = now.set({ weekday: diaSolicitado });\n      if (texto.includes('semana que viene') || fechaPotencial < now.startOf('day')) {\n        fechaCalculada = fechaPotencial.plus({ weeks: 1 });\n      } else {\n        fechaCalculada = fechaPotencial;\n      }\n      break; \n    }\n  }\n}\n\n// --- 3. COMBINAR Y DEVOLVER RESULTADO ESTRUCTURADO ---\nif (fechaCalculada && fechaCalculada.isValid) {\n  if (horaEncontrada) {\n    fechaCalculada = fechaCalculada.set(horaEncontrada);\n  }\n  \n  const resultado = {\n    fecha_iso: fechaCalculada.toISODate(), \n    hora: horaEncontrada ? fechaCalculada.toFormat('HH:mm') : null,\n    fecha_completa_iso: horaEncontrada ? fechaCalculada.toISO() : fechaCalculada.startOf('day').toISO()\n  };\n\n  return [{ json: resultado }];\n} else {\n  return [{ \n    json: { \n      error: 'No se pudo interpretar la fecha solicitada del texto: ' + $json.texto_fecha \n    }\n  }];\n}"
+      },
+      "id": "dd401d07-2960-4ce5-903f-9d68a9f6f008",
+      "name": "Parse Date with Luxon",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Parse Date with Luxon",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "6f6a4214-a910-4436-ad01-807a6ddb1f20",
+  "meta": {
+    "instanceId": "44761e601282139783e71cbb98d96c950fe837ed8548c91c0b08c0f6b40b45b0"
+  },
+  "id": "GpNwda4Xa4CdtzVc",
+  "tags": []
+}

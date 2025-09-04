@@ -1,0 +1,176 @@
+{
+  "name": "obtener_configuracion",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "c2a6f395-7783-4e18-8a95-d9580358583d",
+      "name": "Start",
+      "type": "n8n-nodes-base.start",
+      "typeVersion": 1,
+      "position": [
+        -144,
+        -256
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "app4FHttn8sRWtISi",
+          "mode": "list",
+          "cachedResultName": "Configuración Clínica",
+          "cachedResultUrl": "https://airtable.com/app4FHttn8sRWtISi"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblaJAGD872G5Slta",
+          "mode": "list",
+          "cachedResultName": "Tratamientos",
+          "cachedResultUrl": "https://airtable.com/app4FHttn8sRWtISi/tblaJAGD872G5Slta"
+        },
+        "options": {}
+      },
+      "id": "89389011-dcaf-47cb-9600-ee7dda87ffac",
+      "name": "Leer Tratamientos",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        192,
+        -288
+      ],
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "Chao9TisND5D9Rkw",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "app4FHttn8sRWtISi",
+          "mode": "list",
+          "cachedResultName": "Configuración Clínica",
+          "cachedResultUrl": "https://airtable.com/app4FHttn8sRWtISi"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl33SGbCcIMGIgf9",
+          "mode": "list",
+          "cachedResultName": "Horarios",
+          "cachedResultUrl": "https://airtable.com/app4FHttn8sRWtISi/tbl33SGbCcIMGIgf9"
+        },
+        "options": {}
+      },
+      "id": "7c662f6c-3680-4298-bfb0-035934181d1f",
+      "name": "Leer Horarios",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        624,
+        -288
+      ],
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "Chao9TisND5D9Rkw",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Obtenemos los datos de los nodos anteriores por su nombre.\nconst tratamientosRaw = $('Leer Tratamientos').all();\nconst horariosRaw = $('Leer Horarios').all();\n\n// 1. Procesamos los tratamientos\nconst duracionTratamientos = tratamientosRaw.reduce((acc, item) => {\n  // --- CORRECCIÓN FINAL: Accedemos a los datos directamente sin \".fields\" ---\n  const nombre = item.json.Nombre;\n  const duracion = item.json.DuracionMinutos;\n  if (nombre && typeof duracion === 'number') {\n    acc[nombre] = duracion;\n  }\n  return acc;\n}, {});\n\n// 2. Procesamos los horarios de atención\nconst horariosPorDia = horariosRaw.reduce((acc, item) => {\n  // --- CORRECCIÓN FINAL: Accedemos a los datos directamente sin \".fields\" ---\n  const dia = item.json.DiaSemana;\n  const inicio = item.json.HoraInicio;\n  const fin = item.json.HoraFin;\n\n  if (dia === undefined || !inicio || !fin) return acc;\n\n  if (!acc[dia]) {\n    acc[dia] = [];\n  }\n  \n  acc[dia].push({\n    inicio: { hour: parseInt(inicio.split(':')[0]), minute: parseInt(inicio.split(':')[1]) },\n    fin: { hour: parseInt(fin.split(':')[0]), minute: parseInt(fin.split(':')[1]) }\n  });\n\n  return acc;\n}, {});\n\n\n// 3. Creamos el objeto de configuración final\nconst configuracionFinal = {\n  TIMEZONE: 'Europe/Madrid',\n  HORARIOS_POR_DIA: horariosPorDia,\n  DIAS_CERRADO: [5, 6, 7],\n  INTERVALO_BUSQUEDA_MINUTOS: 15,\n  TIEMPO_ENTRE_CITAS_MINUTOS: 15,\n  DURACION_TRATAMIENTOS: duracionTratamientos\n};\n\nreturn [\n    {\n        json: configuracionFinal\n    }\n];"
+      },
+      "id": "538798ab-c30a-434c-8b1c-22dd84063ca5",
+      "name": "Procesar y Formatear Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        912,
+        -288
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        384,
+        -288
+      ],
+      "id": "67d15415-c57b-4146-8856-ea63a245937c",
+      "name": "Aggregate"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Leer Tratamientos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Tratamientos": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Horarios": {
+      "main": [
+        [
+          {
+            "node": "Procesar y Formatear Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Procesar y Formatear Config": {
+      "main": [
+        []
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Leer Horarios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "84aa73b3-0f93-4637-b504-1c3b360449f8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "44761e601282139783e71cbb98d96c950fe837ed8548c91c0b08c0f6b40b45b0"
+  },
+  "id": "EM1q2jGeKPMPCwKw",
+  "tags": []
+}

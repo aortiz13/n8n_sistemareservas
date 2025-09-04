@@ -1,0 +1,306 @@
+{
+  "name": "Actualizar Registro Base de datos",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "b1665597f62111c1aaf2f6d751c69a46945b1d5cab5c54ca5a123f99516681eb@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "Clínica"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $now.toISO() }}",
+        "timeMax": "={{ $now.plus({ months: 6 }).toISO() }}",
+        "options": {}
+      },
+      "id": "337120ef-b66b-4ebe-9fb1-0fc7708e10b5",
+      "name": "1. Leer Citas de Calendar",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        112,
+        0
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "hsd8ncuIju1fSF15",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Este nodo toma la lista de eventos de Calendar y extrae solo los IDs\nconst items = $input.all();\nconst eventIds = items.map(item => item.json.id);\n\n// Creamos la fórmula para Airtable\n// Buscará todos los registros cuyo ID esté en nuestra lista\n// Ejemplo: OR({ID} = 'id1', {ID} = 'id2', ...)\nconst formula = \"OR(\" + eventIds.map(id => `{ID} = '${id}'`).join(',') + \")\";\n\n// Si no hay eventos en el calendario, evitamos un error devolviendo una fórmula vacía\nif (eventIds.length === 0) {\n  return [{ json: { airtableFormula: '' } }];\n}\n\nreturn [{ json: { airtableFormula: formula } }];"
+      },
+      "id": "62bf1785-b807-4200-a6fa-1083d6de3d0f",
+      "name": "2. Preparar Fórmula de Búsqueda",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "app5HrOdFRSnLDp0B",
+          "mode": "list",
+          "cachedResultName": "Base de datos Clientes",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl3uRacOeX9F78HS",
+          "mode": "list",
+          "cachedResultName": "Citas",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B/tbl3uRacOeX9F78HS"
+        },
+        "filterByFormula": "={{ $json.airtableFormula }}",
+        "options": {}
+      },
+      "id": "5b61b725-c764-4cf3-bf38-f946d1024f80",
+      "name": "3. Buscar Citas Existentes en Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        560,
+        0
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "Chao9TisND5D9Rkw",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Recibimos dos listas: todas las citas de Calendar y las que ya están en Airtable\nconst citasCalendar = $('1. Leer Citas de Calendar').all();\nconst citasAirtable = $('3. Buscar Citas Existentes en Airtable').all();\n\n// Extraemos los IDs de las citas que ya están en Airtable para facilitar la comparación\n// Añadimos una comprobación para asegurarnos de que el item tenga la estructura esperada\nconst idsEnAirtable = new Set(citasAirtable.map(item => item.json.fields?.ID).filter(Boolean));\n\n// Filtramos la lista de Calendar para quedarnos solo con las citas que NO están en Airtable\nconst citasParaCrear = citasCalendar.filter(item => !idsEnAirtable.has(item.json.id));\n\n// Si no hay ninguna cita nueva que crear, devolvemos un array vacío para detener el flujo.\nif (citasParaCrear.length === 0) {\n  return [];\n}\n\n// --- LÓGICA DE EXTRACCIÓN Y FORMATO PARA LAS CITAS NUEVAS ---\nconst citasFormateadas = citasParaCrear.map(item => {\n  const evento = item.json;\n  const id = evento.id;\n  const summary = evento.summary || 'Sin Título';\n  const startTime = evento.start?.dateTime || evento.start?.date;\n  \n  const tratamiento = summary.includes(' - ') ? summary.split(' - ')[0].trim() : summary;\n  \n  const phoneMatch = summary.match(/[+]?[0-9]{9,15}/);\n  const telefono = phoneMatch ? phoneMatch[0] : null;\n  \n  const fechaFormateada = new Date(startTime).toLocaleString('es-ES', {\n    day: '2-digit',\n    month: '2-digit',\n    year: 'numeric',\n    hour: '2-digit',\n    minute: '2-digit',\n    timeZone: 'Europe/Madrid'\n  }).replace(',', '');\n\n  // Devolvemos el formato que el nodo de Airtable espera para la operación 'Create'\n  return {\n    json: {\n      fields: {\n        ID: id,\n        Tratamiento: tratamiento,\n        Telefono: telefono,\n        Fecha: fechaFormateada\n      }\n    }\n  };\n});\n\nreturn citasFormateadas;"
+      },
+      "id": "c6a536cd-3163-4a27-8653-1a86768fe8c7",
+      "name": "4. Filtrar y Formatear Citas Nuevas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        864,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "value": "app5HrOdFRSnLDp0B",
+          "mode": "list",
+          "cachedResultName": "Base de datos Clientes",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tbl3uRacOeX9F78HS",
+          "mode": "list",
+          "cachedResultName": "Citas",
+          "cachedResultUrl": "https://airtable.com/app5HrOdFRSnLDp0B/tbl3uRacOeX9F78HS"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Telefono": "={{ $json.fields.Telefono }}",
+            "ID": "={{ $json.fields.ID }}",
+            "Tratamiento": "={{ $json.fields.Tratamiento }}",
+            "Fecha": "={{ $json.fields.Fecha }}"
+          },
+          "matchingColumns": [
+            "ID"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Telefono",
+              "displayName": "Telefono",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "ID",
+              "displayName": "ID",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Tratamiento",
+              "displayName": "Tratamiento",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "updateAllMatches": false
+        }
+      },
+      "id": "38c93e30-c1d4-47af-ac51-037b562277a7",
+      "name": "5. Crear Registros en Airtable",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1104,
+        0
+      ],
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "Chao9TisND5D9Rkw",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Actualiza la base de Airtable en función de las citas agendadas que haya en el calendario.\n\n### UTIL PARA:\n\n- Cuando se agenda citas manuales que se carguen también en la base de datos de Airtable\n- Evitar discrepancias entre datos de google calendar y datos de AIRTABLE",
+        "height": 220,
+        "width": 860
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        128,
+        -336
+      ],
+      "typeVersion": 1,
+      "id": "5e217b28-cdb6-416c-a1c4-f3dca102be17",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "id": "9d2cef8b-96a3-4de0-b5c0-3330158de59d",
+      "name": "Cada 5 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -128,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "1. Leer Citas de Calendar": {
+      "main": [
+        [
+          {
+            "node": "2. Preparar Fórmula de Búsqueda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Preparar Fórmula de Búsqueda": {
+      "main": [
+        [
+          {
+            "node": "3. Buscar Citas Existentes en Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Buscar Citas Existentes en Airtable": {
+      "main": [
+        [
+          {
+            "node": "4. Filtrar y Formatear Citas Nuevas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Filtrar y Formatear Citas Nuevas": {
+      "main": [
+        [
+          {
+            "node": "5. Crear Registros en Airtable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cada 5 minutos": {
+      "main": [
+        [
+          {
+            "node": "1. Leer Citas de Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f8356698-0b0f-48e8-bb6e-7e6cb5fa912c",
+  "meta": {
+    "instanceId": "44761e601282139783e71cbb98d96c950fe837ed8548c91c0b08c0f6b40b45b0"
+  },
+  "id": "H00NRufrchhY9iEI",
+  "tags": []
+}
